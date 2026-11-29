@@ -14,12 +14,6 @@
  */
 import type { Block, Box, DrawnLine, GlyphBox, Line, LineGlyphs } from '../layout.js';
 
-/**
- * The drawn glyphs of every line of a Block, read from the `<text>` elements of
- * the group that drew it, in the order the lines were drawn. A line the page
- * draws nothing for — the empty slot an emptied Label keeps — has no glyphs, and
- * its caret stands where the words would start.
- */
 export function drawnGlyphs(group: Element | null, block: Block): LineGlyphs {
   const nodes = group === null ? [] : [...group.querySelectorAll('text')];
   const drawn = new Map<Line, DrawnLine>();
@@ -41,7 +35,6 @@ export function drawnGlyphs(group: Element | null, block: Block): LineGlyphs {
   return (line) => drawn.get(line) ?? { boundaries: [line.x], glyphs: [] };
 }
 
-/** The box the drawn glyphs cover: their own boxes, on the lines they were drawn on. */
 export function drawnBox(block: Block, glyphs: LineGlyphs): Box {
   let left = Number.POSITIVE_INFINITY;
   let right = Number.NEGATIVE_INFINITY;

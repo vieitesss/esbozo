@@ -3,7 +3,6 @@ import { snapTargetId } from '../scene.js';
 import { moved, unionOf } from './geometry.js';
 import type { Box } from './geometry.js';
 
-/** One arrange action, as the menu names it. */
 export type ArrangeAct =
   | 'order-back'
   | 'order-backward'
@@ -18,17 +17,8 @@ export type ArrangeAct =
   | 'distribute-horizontal'
   | 'distribute-vertical';
 
-/** Where an Element covers, in Scene units; undefined when it was not measured. */
 export type BoundsOf = (element: Element) => Box | undefined;
 
-/**
- * Whether Arrange may move this Element: a Snapped end follows its target by
- * itself, so only the ends it does not follow move. A two-point shaft with a
- * Snap on both ends has nothing to move, exactly as a body drag of it moves
- * nothing; a shaft with one free end moves that end, as the same drag does. An
- * end written `"snap": false` follows nothing, so it is free to move like an end
- * that writes no `snap` at all.
- */
 function movable(element: Element): boolean {
   if (element.type === 'arrow' || element.type === 'line') {
     const straight = element.points.length === 2;
@@ -37,12 +27,10 @@ function movable(element: Element): boolean {
   return true;
 }
 
-/** How many of these Elements Arrange can move at all. */
 export function movableCount(elements: readonly Element[]): number {
   return elements.filter(movable).length;
 }
 
-/** The Element list after an arrange action. Layer order is list order. */
 export function arranged(
   elements: readonly Element[],
   selected: readonly string[],
@@ -56,8 +44,6 @@ export function arranged(
   if (act.startsWith('order-')) {
     return layered(elements, ids, act as LayerAct);
   }
-  // Measured on demand, and only for the Elements the action may move: Order
-  // needs no bounds at all.
   const boxes = new Map<string, Box>();
   for (const element of elements) {
     const box = ids.has(element.id) && movable(element) ? boundsOf(element) : undefined;
@@ -73,13 +59,6 @@ export function arranged(
 
 type LayerAct = 'order-back' | 'order-backward' | 'order-forward' | 'order-front';
 
-/**
- * The list reordered. `front` and `back` take the picked Elements past
- * everything else, keeping their own order; `forward` and `backward` move each
- * one a single layer towards the near side, and a pick never steps over another
- * pick: two selected neighbours stay in the order they were in, and a selection
- * already against the near side does not move at all.
- */
 function layered(elements: readonly Element[], ids: ReadonlySet<string>, act: LayerAct): Element[] {
   const list = [...elements];
   if (act === 'order-front' || act === 'order-back') {
@@ -107,7 +86,6 @@ function layered(elements: readonly Element[], ids: ReadonlySet<string>, act: La
   return list;
 }
 
-/** Each measurable Element moved so its bounds line up inside the selection's box. */
 function aligned(
   elements: readonly Element[],
   boxes: ReadonlyMap<string, Box>,
@@ -145,16 +123,6 @@ function aligned(
   });
 }
 
-/**
- * Three or more Elements spread along one axis with equal gaps between them,
- * the outermost two staying where they are. Two Elements have one gap, so there
- * is nothing to even out and nothing happens.
- *
- * The row is sorted by where each box starts, which never reorders it: the two
- * ends stay, and the rest are translated, each keeping its size. A row of boxes
- * too wide for the room they have would take a negative gap, which would run the
- * row backwards, so their centres are spaced evenly instead.
- */
 function distributed(
   elements: readonly Element[],
   boxes: ReadonlyMap<string, Box>,
@@ -183,12 +151,6 @@ function distributed(
       cursor += size(box) + gap;
     }
   } else {
-    // The boxes need more room than they have, so a gap between their edges
-    // cannot be even: their middles are spaced between the outermost two, which
-    // keeps the row in the order it was picked in. The two ends are pinned, so
-    // when the leading box is wider than the span its middle already sits past
-    // the tail's: there is no room to walk forward, and a row that cannot keep
-    // its order is left exactly as it was.
     const from = start(first) + size(first) / 2;
     const each = (start(last) + size(last) / 2 - from) / ends;
     if (each <= 0) {

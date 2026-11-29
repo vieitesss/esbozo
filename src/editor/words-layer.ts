@@ -21,40 +21,24 @@ import type { TextSessionState } from './text-session.js';
 import type { WordsShift } from './words.js';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
-/** How thick the rule under a preedit is, in screen pixels. */
 const PREEDIT_RULE = 1.5;
 
-/** What the words being typed are, and where they were drawn. */
 interface WordsInk {
-  /** The measurement the words were laid out with. */
   readonly layout: Layout;
-  /** The Block the drawing placed the words in. */
   readonly block: Block;
-  /** Where the glyphs came out. */
   readonly glyphs: LineGlyphs;
-  /** The step from the field's words to the drawn ones. */
   readonly shift: WordsShift;
-  /** What the field holds: the words, the selection, the caret and a preedit. */
   readonly state: TextSessionState;
-  /** The Element's own drawing, which the washes go inside. */
   readonly group: SVGGElement | null;
-  /** A Scene box, in the pixels the overlay draws in. */
   readonly pageBox: (box: Box) => Box;
-  /** Move the field over the caret, so an input method opens its candidates there. */
   readonly spot: (slot: Box) => void;
 }
 
-/** One frame of the words: the layer that holds them, and the washes it put in an Element. */
 interface DrawnWords {
   readonly layer: SVGGElement;
-  /** The washes, in the Element's own group, which the next frame has to take out. */
   readonly washes: SVGRectElement[];
 }
 
-/**
- * Draw the words being typed into the overlay, and wash the runs they hold. The
- * caller drops the previous frame's layer and washes before the page changes.
- */
 export function drawWords(overlay: SVGGElement, ink: WordsInk): DrawnWords {
   const { layout, block, glyphs, shift, state, pageBox } = ink;
   const layer = document.createElementNS(SVG_NS, 'g');
@@ -101,14 +85,12 @@ export function drawWords(overlay: SVGGElement, ink: WordsInk): DrawnWords {
   return { layer, washes };
 }
 
-/** Take the previous frame's washes out of the Element that held them. */
 export function clearWashes(washes: readonly SVGRectElement[]): void {
   for (const wash of washes) {
     wash.remove();
   }
 }
 
-/** One rectangle of the page's own drawing, at the place it was measured. */
 export function rect(attributes: {
   x: number;
   y: number;
@@ -125,10 +107,6 @@ export function rect(attributes: {
   return node;
 }
 
-/**
- * The caret on the page, as the drawing gives it: the line and the stroke its
- * slot takes, made into the one path the overlay holds.
- */
 function caretPath(slot: Box): SVGPathElement {
   const line = caretLine(slot);
   const node = document.createElementNS(SVG_NS, 'path');
