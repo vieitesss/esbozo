@@ -25,7 +25,8 @@ export function sha256Hex(input: string | Uint8Array): string {
 /**
  * SHA-256 of a UTF-8 string, as lowercase hex, from the platform's own digest
  * where it has one — the browser's SubtleCrypto hashes off the task that asked,
- * so a save is not a long task.
+ * so a save is not a long task. The bytes are the string's either way, so this
+ * is `sha256Hex`'s digest.
  */
 export async function sha256HexAsync(text: string): Promise<string> {
   const bytes = new TextEncoder().encode(text);
