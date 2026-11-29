@@ -16,7 +16,6 @@ function stampOf(release) {
   }
   // The Docker build has no `.git` to ask — `.dockerignore` keeps it out of the
   // context — so the workflow that builds the image names the commit instead.
-  // A build nobody names either way stays `unknown`.
   const commit = (
     gitAnswer(['rev-parse', '--short', 'HEAD']) ??
     process.env.ESBOZO_COMMIT ??
