@@ -594,19 +594,32 @@ esbozo-editor .style-note {
 
 esbozo-editor .style-note .head {
   display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 5px 6px;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 5px 4px;
   margin-bottom: 8px;
 }
 
-esbozo-editor .style-note .head b { flex: 1 1 100%; font-family: var(--font-hand); font-weight: 400; font-size: 15px; }
-esbozo-editor .style-note .head span { margin-left: auto; color: var(--muted); font-family: var(--font-mono); font-size: 9.5px; }
+esbozo-editor .style-note .head b { flex: 0 0 auto; font-family: var(--font-hand); font-weight: 400; font-size: 15px; }
 
-/* Order sits in the header: the words are the registry's until icons replace
-   them, so they stay a size down to fit beside the id. */
-esbozo-editor .style-note .head .acts { flex: 1 1 auto; }
-esbozo-editor .style-note .head .acts button { padding: 2px 4px; font-size: 10px; }
+/* The id takes what is left of the line, so the title and the Order buttons
+   keep their width and a long id is the one that gives way. */
+esbozo-editor .style-note .head span {
+  flex: 0 1 auto;
+  min-width: 0;
+  margin-left: auto;
+  overflow: hidden;
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* Order sits in the header, drawn as icons beside the id, so the title, the
+   four Order buttons and the id are one line at 220px. */
+esbozo-editor .style-note .head .acts { flex: 0 0 auto; gap: 2px; }
+esbozo-editor .style-note .head .acts button.art { padding: 1px 2px; }
 
 esbozo-editor .style-note .group.ruled {
   margin-top: 9px;
@@ -666,6 +679,7 @@ esbozo-editor .style-note .seg.track {
 
 esbozo-editor .style-note .seg.track button {
   flex: 1;
+  min-height: 15px;
   text-align: center;
   border-radius: 5px;
 }
@@ -697,7 +711,31 @@ esbozo-editor .style-note .acts button {
 }
 
 esbozo-editor .style-note .acts button:hover { border-color: var(--line-strong); background: var(--line); }
+
+/* An action's drawn face takes less room than a word: six of them share one
+   row of Line up without wrapping. */
+esbozo-editor .style-note .acts button.art { padding: 2px 4px; }
 esbozo-editor .style-note .acts button[aria-pressed="true"] { border-color: var(--ink); background: var(--ink); color: var(--paper); }
+
+/* The note's buttons wear the Rail's pencil, drawn twice, so a pick reads as a
+   picture and the words it keeps are its name and its tooltip. The ink is
+   `currentColor`, so a pressed button's icon is drawn in paper. */
+esbozo-editor .style-note button svg {
+  display: block;
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  overflow: visible;
+}
+
+esbozo-editor .style-note .head .acts button svg { width: 15px; height: 15px; }
+
+esbozo-editor .style-note button svg .ghost { opacity: 0.3; transform: translate(0.8px, 0.7px); }
+esbozo-editor .style-note button[aria-pressed="true"] svg .ghost { opacity: 0.45; }
 
 esbozo-editor .point-menu {
   position: absolute;

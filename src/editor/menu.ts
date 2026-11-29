@@ -9,6 +9,11 @@
  * by the markup around it. Nothing here reads or writes the Scene, so the menu
  * can be rebuilt at any time without losing an edit.
  *
+ * A button's face is drawn: the value's icon from `note-icons.ts`, with the
+ * words kept as its name and its tooltip, so the note holds one line per row
+ * and a person still reads what a pick does. Grey's swatches, the Size track
+ * and the Snap switch keep their own looks: a colour, a bare segment, a word.
+ *
  * The note is shorter than the prototype's: each row puts its name above its
  * buttons, and the rows are grouped into the Element's look, its words, Snap,
  * and one ruled group of Line up and Spread, so a whole selection's controls fit
@@ -23,6 +28,7 @@ import { snapTargetId } from '../scene.js';
 import { ACTIONS } from './actions.js';
 import type { ActionGroup, ActionState } from './actions.js';
 import { movableCount } from './arrange.js';
+import { actIcon, styleIcon } from './note-icons.js';
 import { ENDS, endPoint, snapOn } from './snap.js';
 import type { End } from './snap.js';
 import { controlsFor, sharedValue } from './style.js';
@@ -53,7 +59,7 @@ export function styleNote(elements: readonly Element[]): string {
 function head(elements: readonly Element[]): string {
   const first = elements[0]!;
   const name = elements.length === 1 ? TYPE_NAMES[first.type] : `${elements.length} Elements`;
-  const id = elements.length === 1 ? `<span>${escapeHtml(first.id)}</span>` : '';
+  const id = elements.length === 1 ? `<span title="${escapeHtml(first.id)}">${escapeHtml(first.id)}</span>` : '';
   const state: ActionState = { selected: elements.length, movable: movableCount(elements) };
   return (
     `<div class="head"><b>${name}</b>` +
@@ -159,20 +165,28 @@ function buttonName(label: string, choice: string): string {
   return `${label}: ${choice}`;
 }
 
+/**
+ * One button: the value's icon where it has one. Grey keeps its swatch and the
+ * Size track keeps a bare segment, because its four steps are a ladder a person
+ * reads from the filled one rather than from letters.
+ */
 function choiceButton(
   control: StyleControl,
   value: string,
   label: string,
   pressed: boolean,
 ): string {
+  const name = buttonName(control.label, label);
   const state =
     ` data-style="${control.key}" data-value="${value}" aria-pressed="${pressed}"` +
-    ` aria-label="${buttonName(control.label, label)}"`;
+    ` aria-label="${name}"`;
   if (control.swatches === true) {
     const colour = greyColour(Number(value));
     return `<button type="button"${state} title="${label}" style="background: ${colour}"></button>`;
   }
-  return `<button type="button"${state}>${label}</button>`;
+  const art = styleIcon(control.key, value);
+  const face = art ?? (control.track === true ? '' : label);
+  return `<button type="button"${state} title="${name}">${face}</button>`;
 }
 
 /**
@@ -205,9 +219,9 @@ function actButtons(group: ActionGroup, state: ActionState): string {
   )
     .map(
       (action) =>
-        `<button type="button" data-act="${action.id}"` +
-        `${action.reason(state) === null ? '' : ' disabled'} aria-label="${action.name}">` +
-        `${action.name.slice(action.name.indexOf(': ') + 2)}</button>`,
+        `<button type="button" class="art" data-act="${action.id}"` +
+        `${action.reason(state) === null ? '' : ' disabled'}` +
+        ` aria-label="${action.name}" title="${action.name}">${actIcon(action.id)}</button>`,
     )
     .join('');
 }
