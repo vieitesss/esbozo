@@ -932,6 +932,10 @@ class EsbozoEditorElement extends HTMLElement {
     this.#menu.hidden = selected.length === 0;
     if (selected.length === 0) {
       this.#menuFor = null;
+      // Nothing left to style, so the note is gone: a drag of it has no note to
+      // carry any more, and the release that follows must not land a place for
+      // one that is not there.
+      this.#noteDrag.endDrag();
       return;
     }
     const signature = menuSignature(selected);
@@ -1107,12 +1111,13 @@ class EsbozoEditorElement extends HTMLElement {
   // ----------------------------------------------------------------------- UI
 
   /**
-   * A press on the paper, unless a drag of the rail already has the gesture. A
-   * rail drag is one pointer's, and the board hears the browser's other contacts
-   * — a pinch that spans the strip and the paper — so a press that lands under it
-   * must not draw, pick or save (D9, criterion 10). The contact is refused rather
-   * than the drag cancelled: the finger that pressed the rail keeps its release,
-   * and a drag's cancellation stays 29h's.
+   * A press on the paper, unless a drag of the rail or of the Style note already
+   * has the gesture. Such a drag is one pointer's, and the board hears the
+   * browser's other contacts — a pinch that spans the strip and the paper, or a
+   * second finger on the page while the note is in the hand — so a press that
+   * lands under it must not draw, pick or save (D9, criterion 10). The contact is
+   * refused rather than the drag cancelled: the finger that pressed the rail
+   * keeps its release, and a drag's cancellation stays 29h's.
    *
    * Refused, not merely unanswered: `Gestures` hears this pointer's move, release
    * and cancel like any other's, and a press it never took is no half of a
@@ -1121,7 +1126,7 @@ class EsbozoEditorElement extends HTMLElement {
    * mouse's Rectangle, finishing it early where the finger happened to land.
    */
   #onPaperDown = (event: PointerEvent): void => {
-    if (this.#rail.holding()) {
+    if (this.#rail.holding() || this.#noteDrag.holding()) {
       this.#gestures.refuse(event.pointerId);
       return;
     }

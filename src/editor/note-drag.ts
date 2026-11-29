@@ -60,6 +60,14 @@ class NoteDrag {
 
   /** Put the note where its place comes to, inside the editor's box. */
   place(): void {
+    const press = this.#press;
+    if (press !== null) {
+      // A note in the hand stays under the pointer that took it. A resize moves
+      // the note with the pointer, clamped to the box it now has, rather than
+      // snapping it back to the place the drag started from.
+      this.#follow(press, press.at);
+      return;
+    }
     this.#put(noteTopLeft(this.#place, this.#host.editorSize(), this.#host.noteSize()));
   }
 
@@ -86,6 +94,11 @@ class NoteDrag {
   /** End any active press without putting the note back (a lost contact). */
   endDrag(): void {
     this.#endPress();
+  }
+
+  /** Whether a pointer is on the note: a press that may still become a drag of it. */
+  holding(): boolean {
+    return this.#press !== null;
   }
 
   /** A pointer press on the note's tape, its title or the paper between its rows. */
@@ -219,6 +232,7 @@ export interface MountedNoteDrag {
   reset(): void;
   escape(): boolean;
   endDrag(): void;
+  holding(): boolean;
 }
 
 /**
@@ -293,5 +307,6 @@ export function mountNoteDrag(dom: NoteDragDomHost): MountedNoteDrag {
     reset: () => drag.reset(),
     escape: () => drag.escape(),
     endDrag: () => drag.endDrag(),
+    holding: () => drag.holding(),
   };
 }
