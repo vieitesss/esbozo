@@ -51,7 +51,9 @@ export interface Line {
   baseline: number;
   /**
    * The offset in the words of every glyph boundary this line draws: one more
-   * than its characters, so a caret between any two glyphs has one place.
+   * than its characters, so a caret between any two glyphs has one place. A run
+   * of spaces a wrapped line swallowed is one drawn space, and the boundary
+   * after it is where the next word starts.
    */
   boundaries: readonly number[];
   top: number;
