@@ -97,7 +97,7 @@ Before running the container, make sure the `diagrams` folder exists and is writ
 docker run --rm -p 127.0.0.1:4320:4320 -v "$PWD/diagrams:/scenes" ghcr.io/vieitesss/esbozo
 ```
 
-Open `http://127.0.0.1:4320/` in your browser. Arguments after the image name pass to `ez serve`, such as `--read-only`. See [Docker](docs/docker.md) for Linux permissions, networking, and local image builds.
+Open `http://127.0.0.1:4320/` in your browser. Arguments after the image name pass to `ez serve`, such as `--read-only`. See [Docker](docs/docker.md) for Linux permissions and networking.
 
 ## Uninstall
 
@@ -110,9 +110,8 @@ rm -f "${ESBOZO_INSTALL_DIR:-$HOME/.local/bin}/ez" "${ESBOZO_INSTALL_DIR:-$HOME/
 Read these pages for the full reference and contributor workflow:
 
 - [Scene schema](docs/schema.md) lists every Scene key, Element type, and style option.
-- [Save API](docs/save-api.md) describes `ez serve` flags, HTTP routes, and save guarantees.
+- [Save API](docs/save-api.md) describes HTTP routes, status codes, and save guarantees.
 - [Embedding the editor](docs/embed.md) explains how to embed `<esbozo-editor>` with `ez bundle`.
-- [Docker](docs/docker.md) covers container permissions, networking, and local builds.
-- [Architecture](docs/architecture.md) describes how Scene, Layout, Renderer, Editor, and `cmd/ez` fit together.
-- [Development](docs/development.md) covers building from source, running tests, and contributing.
+- [Docker](docs/docker.md) covers image tags, networking, and Linux permissions.
+- [Development](docs/development.md) covers cutting a Release.
 - [Glossary](GLOSSARY.md) defines the esbozo vocabulary.
