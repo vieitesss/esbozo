@@ -27,7 +27,7 @@ All error responses return JSON in the shape `{ "error": "<message>" }`, and all
 
 ## Static assets
 
-This server handles only Scene reads and saves. Run `ez bundle <dir>` to produce `esbozo-<version>.js`, and serve it from your host application's static file handler. Serve `Kalam-Regular.ttf` from the same folder so the bundle can load it when the element has no `font` attribute.
+This server handles only Scene reads and saves. Run `ez bundle <dir>` to produce `esbozo-<version>.js` beside the `Kalam-Regular.ttf` and `OFL.txt` it writes, and serve that folder from your host application's static file handler: the bundle loads the font from there when the element has no `font` attribute.
 
 ## Scene validation
 

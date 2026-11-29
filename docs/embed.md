@@ -1,10 +1,9 @@
 # Embedding the editor
 
-`ez bundle <dir>` writes the editor as one ES module, `<dir>/esbozo-<version>.js`, so a page that is not esbozo's own can hold it with a tag. The version is the one in `package.json`; an existing file of the same name is replaced, so a page pins the bundle with a one-file diff and a reviewer sees which editor version it pinned.
+`ez bundle <dir>` writes the editor as one ES module, `<dir>/esbozo-<version>.js`, so a page that is not esbozo's own can hold it with a tag. The version is the one in `package.json`; an existing file of the same name is replaced, so a page pins the bundle with a one-file diff and a reviewer sees which editor version it pinned. Two files land beside it: `Kalam-Regular.ttf`, the font the element fetches from there when the page names none, and `OFL.txt`, that font's licence — both replaced like the module on a second run.
 
 ```sh
-ez bundle public/                                          # public/esbozo-0.0.0.js
-cp node_modules/esbozo/fonts/Kalam-Regular.ttf public/     # beside the bundle
+ez bundle public/     # public/esbozo-0.0.0.js, and Kalam-Regular.ttf and OFL.txt beside it
 ```
 
 ```html
@@ -150,7 +149,7 @@ The bundle ships with these host-facing behaviours built in:
 
 ### What the host must do
 
-1. Serve `esbozo-<version>.js` from `ez bundle` and `Kalam-Regular.ttf` from the same directory.
+1. Serve the folder `ez bundle` wrote: `esbozo-<version>.js` and the `Kalam-Regular.ttf` and `OFL.txt` beside it.
 2. Expose two Scene endpoints following [save-api.md](save-api.md). `GET` returns the Scene text or `404` for a new Scene. `PUT` or `POST` accepts `{ "scene": "...", "svg": "..." }` with `content-type: application/json`, writes the Scene and sibling `.svg`, and returns `200` with `{}`.
 3. Check SVG freshness when your host caches or serves rendered SVGs. The Renderer stamps each `<svg>` with `data-scene-hash="sha256:<hash>"` from the Scene's canonical form, described in [schema.md](schema.md#canonical-form). Neither `ez serve` nor the reference server checks that attribute on save, so compare it against the Scene's canonical SHA-256 or re-render with `ez render`.
 
