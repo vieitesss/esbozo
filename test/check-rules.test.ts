@@ -347,6 +347,12 @@ test('a word that merely contains an Avoid term is not one, and a comment is not
   });
 });
 
+test('a name that holds an Avoid term inside one word is quiet: node_modules is not a node', async () => {
+  await quiet({
+    'test/bundle.test.ts': "test('the bundled CLI runs with no node_modules beside it', () => {});\n",
+  });
+});
+
 test('a selector is not copy a person reads', async () => {
   await quiet({
     'tests/editor.e2e.ts': "const board = 'esbozo-editor .board';\n",
