@@ -891,6 +891,18 @@ export const WIDE_SCENE = {
 export const WIDE_1366: View = { zoom: 1, panX: 83, panY: 299 };
 
 /**
+ * The room the Style note takes at 1280×800, as the page paints it: held against
+ * the right edge by the page's own 16px margin, 220 wide, and as tall as its
+ * rows need. It hangs a fraction of a degree off true, so the box its ink reaches
+ * is a shade wider than its paper — a test that keeps the selection clear of the
+ * note measures that box, never the note's markup.
+ */
+export const NOTE = { x: 1042, y: 194, width: 224, height: 412 };
+
+/** The same note at 1366×768: the same paper against the same margin, the shorter window. */
+export const NOTE_1366 = { x: 1128, y: 178, width: 224, height: 412 };
+
+/**
  * One rectangle 15,000 units wide and 9,000 tall: too big for any pan to clear
  * the note of, and wider than the room left of the note fits at any zoom a
  * person may reach by hand, so fitting it beside the note has to go below the

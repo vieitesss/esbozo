@@ -7,11 +7,12 @@
 import { test } from '@e2e-dev/web';
 import { expect } from 'e2e';
 import {
-  EDGE,
   EDGE_1366,
   EDGE_SCENE,
   LONG_1366,
   LONG_SCENE,
+  NOTE,
+  NOTE_1366,
   SHAFT,
   SHAFT_SCENE,
   WIDE_1366,
@@ -26,7 +27,7 @@ import {
   savedFiles,
   savedScene,
 } from './helpers.ts';
-import type { Point, Ui } from './helpers.ts';
+import type { Point, Ui, View } from './helpers.ts';
 import { shot } from './pixels.ts';
 import type { Rect } from './pixels.ts';
 import { SCENE_SOURCE, GRID, command, control, fullInk, palette, zoomReadout } from './editor-shared.ts';
@@ -260,28 +261,51 @@ test('G shows and hides the dot Grid', async ({ app, browser, screen }) => {
   expect((await shot(ui)).darkCount(GRID, 0.9)).toBeGreaterThan(bare + 100);
 });
 
+/**
+ * A box whose far end reaches under where the note docks, and a near one to give
+ * the page the width that puts it there.
+ */
+const UNDER_SCENE = {
+  version: 1,
+  title: 'Under',
+  defaults: { roughness: 1 },
+  elements: [
+    { id: 'near', type: 'rectangle', x: 40, y: 40, width: 80, height: 60 },
+    { id: 'far', type: 'rectangle', x: 940, y: 40, width: 120, height: 80 },
+  ],
+};
+const UNDER_SOURCE = JSON.stringify(UNDER_SCENE, null, 2);
+
+/** The view `UNDER_SCENE` lands in at 1280×800, worked out the same way as `VIEW`. */
+const UNDER: View = { zoom: 1, panX: 90, panY: 320 };
+
 test('the Style note never covers the selection: the view pans clear of it', async ({ app, browser, screen }) => {
   const ui = { app, browser, screen };
-  await openEditor(ui, { A: { 'edge.json': EDGE_SOURCE } }, 'edge.json');
+  await openEditor(ui, { A: { 'under.json': UNDER_SOURCE } }, 'under.json');
 
-  /** Everything left of the note, over the right-hand box. */
-  const LEFT_OF_NOTE: Rect = { x: 600, y: 340, width: 340, height: 120 };
-  const before = (await shot(ui)).darkCentre(LEFT_OF_NOTE, 0.6);
-  expect(before.count).toBeGreaterThan(0);
+  /** The far box's rows in the room left of the note. */
+  const BESIDE: Rect = { x: 860, y: 340, width: NOTE.x - 860, height: 120 };
+  const before = (await shot(ui)).darkCentre(BESIDE, 0.6);
+  expect(before.count).toBeGreaterThan(100);
 
-  // The right-hand box sits under where the note will dock.
-  await clickScene(ui, { x: 760, y: 80 }, [], EDGE);
+  // The far box sits under where the note will dock.
+  await clickScene(ui, { x: 1000, y: 80 }, [], UNDER);
   await expect(ui.screen.getByRole('dialog', 'Style')).toBeVisible();
 
   // Panning is a view change, so the Scene on disk is untouched. Whether the
   // ink ends up clear of the note is a judgement of the painted page, made in
   // `tests/visual.e2e.ts`: the note is opaque, so pixels cannot see behind it.
-  expect((await savedFiles(ui))['edge.json']).toBe(EDGE_SOURCE);
+  expect((await savedFiles(ui))['under.json']).toBe(UNDER_SOURCE);
 
-  const after = (await shot(ui)).darkCentre(LEFT_OF_NOTE, 0.6);
-  expect(after.count).toBeGreaterThan(0);
-  // The box moved left, which is what makes room for the note.
-  expect(after.x).toBeLessThan(before.x - 20);
+  const after = (await shot(ui)).darkCentre(BESIDE, 0.6);
+  // The box is now in the room left of the note, and most of what is left of it
+  // is there: it moved left, which is what makes room for the note.
+  expect(after.count).toBeGreaterThan(before.count * 3);
+  expect(after.x).toBeLessThan(before.x - 40);
+  // And the shortest pan leaves it where it cannot be covered at all: its ink
+  // ends a gap short of the note's own edge rather than running under it.
+  const ink = (await shot(ui)).darkBounds(BESIDE, 0.6)!;
+  expect(ink.x + ink.width).toBeLessThan(NOTE.x - 6);
 });
 
 /**
@@ -321,10 +345,20 @@ test('a fit and a zoom of the view keep the selection clear of the note', async 
   await ui.browser.setViewport({ width: 1366, height: 768 });
   await openEditor(ui, { A: { 'wide.json': WIDE_SOURCE } }, 'wide.json');
 
-  /** Whether the bar is painted in the strip a clearance put it in, clear of the note. */
+  /**
+   * Whether the bar is whole in the strip above the note or the one below it, its
+   * ink inside the room the note leaves rather than level with the note itself.
+   */
   async function cleared(): Promise<boolean> {
     const view = await shot(ui);
-    return Math.max(view.darkCount(ABOVE_THE_NOTE, 0.6), view.darkCount(BELOW_THE_NOTE, 0.6)) > 45000;
+    const bar = (room: Rect): Rect | null =>
+      view.darkCount(room, 0.6) > 45000 ? view.darkBounds(room, 0.6) : null;
+    const above = bar(ABOVE_THE_NOTE);
+    const below = bar(BELOW_THE_NOTE);
+    return (
+      (above !== null && above.y + above.height <= NOTE_1366.y) ||
+      (below !== null && below.y >= NOTE_1366.y + NOTE_1366.height)
+    );
   }
 
   await clickScene(ui, { x: 200, y: 80 }, [], WIDE_1366);
@@ -337,10 +371,10 @@ test('a fit and a zoom of the view keep the selection clear of the note', async 
   await expect(zoomReadout(ui)).toHaveText('100%');
   await expect.poll(cleared).toBe(true);
 
-  // A wheel zoom-in leaves too little room for the bar beside the note, and the
-  // clearance makes room again: the bar does not slip under the note after the
-  // wheel either.
-  await ui.browser.mouse.move(640, 400);
+  // A wheel zoom-in at the page's own top left leaves too little room above the
+  // bar, and the clearance makes room again: the bar does not slip under the
+  // note after the wheel either.
+  await ui.browser.mouse.move(300, 80);
   await ui.browser.mouse.wheel(0, -240);
   await expect.poll(cleared).toBe(true);
 
@@ -357,9 +391,9 @@ test('a bare vertical shaft is cleared of the note like a box', async ({ app, br
   await clickScene(ui, { x: 1080, y: 180 }, [], SHAFT);
   await expect(ui.screen.getByRole('dialog', 'Style')).toBeVisible();
 
-  // The shaft is four pixels wide and 240 tall, so its column left of the note
-  // holds most of a thousand ink pixels; under the note it held none.
-  const COLUMN: Rect = { x: 900, y: 300, width: 60, height: 200 };
+  // The shaft is four pixels wide and 240 tall, so the strip a gap short of the
+  // note's own left edge holds its column of ink; under the note it held none.
+  const COLUMN: Rect = { x: NOTE.x - 76, y: 300, width: 60, height: 200 };
   expect((await shot(ui)).darkCount(COLUMN, 0.6)).toBeGreaterThan(300);
   expect((await savedFiles(ui))['shaft.json']).toBe(SHAFT_SOURCE);
 });
@@ -402,16 +436,16 @@ test('the Style note fits a 1366×768 window', async ({ app, browser, screen }) 
 // ----------------------------------------- the floating rail and the note's room
 
 /**
- * One filled band the note covers: 900 units wide at 1:1, wider than the room
- * left of the note when the rail would have been a limit, but fitting at 100%
- * against the editor's own left edge.
+ * One filled band the note covers: 1000 units wide at 1:1, wide enough that the
+ * pan which clears the note carries its left end past a standing rail and into
+ * the editor's own room, while still fitting at 100%.
  */
 const CLEAR_SCENE = {
   version: 1,
   title: 'Clear',
   defaults: { roughness: 1 },
   elements: [
-    { id: 'band', type: 'rectangle', x: 0, y: 0, width: 900, height: 120, fill: { kind: 'solid', grey: 6 } },
+    { id: 'band', type: 'rectangle', x: 0, y: 0, width: 1000, height: 120, fill: { kind: 'solid', grey: 6 } },
   ],
 };
 const CLEAR_SOURCE = JSON.stringify(CLEAR_SCENE, null, 2);
@@ -475,8 +509,10 @@ test('the note’s limit ignores the rail, wherever it rests', async ({ app, bro
   expect(await stripInk(ui)).toEqual(strip);
   expect((await savedFiles(ui))['clear.json']).toBe(CLEAR_SOURCE);
 
-  // The Style note no longer makes room for the rail: the view pans to the
-  // editor's own left edge at 100% zoom, and the band draws into RAIL_LIMIT.
+  // The Style note no longer makes room for the rail: the view pans until the
+  // band is a gap short of the note, which puts its left end within a gap of the
+  // editor's own edge, and the band draws into RAIL_LIMIT — past the strip's
+  // place rather than stopping where the strip stands.
   expect(await zoomPercent(ui)).toBe(100);
   expect((await shot(ui)).darkCount(RAIL_LIMIT, 0.6)).toBeGreaterThan(500);
 });
