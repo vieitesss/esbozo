@@ -418,14 +418,6 @@ async function open(ui: Ui, name = 'snap.json'): Promise<void> {
   await openEditor(ui, SCENES, name);
 }
 
-/**
- * One end's Snap switch: on for an attached end and for a free one that attaches
- * on its next drag, off for an end written `"snap": false`.
- */
-function snapSwitch(ui: Ui, end: 'Snap start' | 'Snap end') {
-  return control(ui, end);
-}
-
 /** One end's row in the note: what it is attached to, or `free`. */
 function snapRow(ui: Ui, end: 'Snap start' | 'Snap end') {
   return ui.screen.getByRole('group', { name: end });
@@ -554,7 +546,7 @@ describe('an end drawn onto an Element', () => {
     // free start's switch is on, ready to attach on its next drag.
     await expect(snapRow(ui, 'Snap end')).toContainText('attached to post');
     await expect(snapRow(ui, 'Snap start')).toContainText('free');
-    await expect(snapSwitch(ui, 'Snap start')).toHaveAttribute('aria-pressed', 'true');
+    await expect(control(ui, 'Snap start')).toHaveAttribute('aria-pressed', 'true');
 
     // And one undo takes the whole draw back.
     await browser.keyboard.press('Meta+z');
@@ -789,9 +781,9 @@ describe('moving an end that already exists', () => {
     await clickScene(ui, { x: 230, y: 80 }, [], SNAPPED);
     await expect(snapRow(ui, 'Snap start')).toContainText('attached to from');
     await expect(snapRow(ui, 'Snap end')).toContainText('attached to to');
-    await expect(snapSwitch(ui, 'Snap start')).toHaveAttribute('aria-pressed', 'true');
+    await expect(control(ui, 'Snap start')).toHaveAttribute('aria-pressed', 'true');
 
-    await snapSwitch(ui, 'Snap start').click();
+    await control(ui, 'Snap start').click();
 
     // The end is freed where it draws, keeps the `false` its switch wrote, and
     // the row it belongs to says so.
@@ -801,7 +793,7 @@ describe('moving an end that already exists', () => {
       { x: 300, y: 80, snap: 'to' },
     ]);
     await expect(snapRow(ui, 'Snap start')).toContainText('free');
-    await expect(snapSwitch(ui, 'Snap start')).toHaveAttribute('aria-pressed', 'false');
+    await expect(control(ui, 'Snap start')).toHaveAttribute('aria-pressed', 'false');
 
     // One undo takes the switch back, and nothing else with it.
     await browser.keyboard.press('Meta+z');
@@ -810,7 +802,7 @@ describe('moving an end that already exists', () => {
       { x: 160, y: 80, snap: 'from' },
       { x: 300, y: 80, snap: 'to' },
     ]);
-    await expect(snapSwitch(ui, 'Snap start')).toHaveAttribute('aria-pressed', 'true');
+    await expect(control(ui, 'Snap start')).toHaveAttribute('aria-pressed', 'true');
   });
 });
 
@@ -961,7 +953,7 @@ describe('an attached end follows its Element', () => {
     // Switch the end off, and it is stored where it drew: the moved box's bottom
     // edge, a quarter of the way across it.
     await clickScene(ui, { x: 100, y: 80 }, [], SNAP);
-    await snapSwitch(ui, 'Snap end').click();
+    await control(ui, 'Snap end').click();
     const freed = await savedScene(ui, 'snap.json');
     expect(freed.elements[1]?.points).toEqual([
       { x: 60, y: 80 },
@@ -1031,7 +1023,7 @@ describe('an attached end follows its Element', () => {
     ]);
 
     await clickScene(ui, { x: 100, y: 80 }, [], SNAP);
-    await snapSwitch(ui, 'Snap end').click();
+    await control(ui, 'Snap end').click();
     const freed = await savedScene(ui, 'snap.json');
     expect(freed.elements[1]?.points).toEqual([
       { x: 60, y: 80 },
@@ -1070,12 +1062,12 @@ describe('the note follows the Scene', () => {
     await open(ui, 'snapped.json');
 
     await clickScene(ui, { x: 230, y: 80 }, [], SNAPPED);
-    await snapSwitch(ui, 'Snap start').click();
-    await expect(snapSwitch(ui, 'Snap start')).toHaveAttribute('aria-pressed', 'false');
+    await control(ui, 'Snap start').click();
+    await expect(control(ui, 'Snap start')).toHaveAttribute('aria-pressed', 'false');
 
     // The history took the switch back, so the note has to say what the Scene says.
     await browser.keyboard.press('Meta+z');
-    await expect(snapSwitch(ui, 'Snap start')).toHaveAttribute('aria-pressed', 'true');
+    await expect(control(ui, 'Snap start')).toHaveAttribute('aria-pressed', 'true');
     await expect(snapRow(ui, 'Snap start')).toContainText('attached to from');
     await expect(snapRow(ui, 'Snap end')).toContainText('attached to to');
   });
@@ -1093,7 +1085,7 @@ describe('the note follows the Scene', () => {
     await expect(snapRow(ui, 'Snap end')).toContainText('attached to to');
 
     // An id is a name, `-` included: freeing that end is a different note.
-    await snapSwitch(ui, 'Snap start').click();
+    await control(ui, 'Snap start').click();
     await expect(snapRow(ui, 'Snap start')).toContainText('free');
     await expect(snapRow(ui, 'Snap end')).toContainText('attached to to');
 
@@ -1448,7 +1440,7 @@ describe('a bent shaft keeps its bend', () => {
     await clickScene(ui, BENT_ON, [], BENT);
     // One Snap left: the start still follows `a`, and the switched-off end is a
     // point of the shaft like the bend between them.
-    await snapSwitch(ui, 'Snap end').click();
+    await control(ui, 'Snap end').click();
     await dragBy(ui, { x: 150, y: 130 }, 0, 60, BENT);
 
     const scene = await savedAndChecked(ui, 'bent.json');
@@ -1593,7 +1585,7 @@ describe('a bent shaft keeps its bend', () => {
     const ui = { app, browser, screen };
     await open(ui, 'bent.json');
     await clickScene(ui, BENT_ON, [], BENT);
-    await snapSwitch(ui, 'Snap start').click();
+    await control(ui, 'Snap start').click();
 
     const scene = await savedAndChecked(ui, 'bent.json');
     expect(scene.elements[2]?.points).toEqual([
@@ -1607,7 +1599,7 @@ describe('a bent shaft keeps its bend', () => {
     const ui = { app, browser, screen };
     await open(ui, 'bent.json');
     await clickScene(ui, BENT_ON, [], BENT);
-    await snapSwitch(ui, 'Snap end').click();
+    await control(ui, 'Snap end').click();
 
     const scene = await savedAndChecked(ui, 'bent.json');
     expect(scene.elements[2]?.points).toEqual([
@@ -1761,7 +1753,7 @@ describe('an end that carries an Anchor', () => {
     const ui = { app, browser, screen };
     await open(ui, 'pinned.json');
     await clickScene(ui, { x: 180, y: 90 }, [], PINNED);
-    await snapSwitch(ui, 'Snap end').click();
+    await control(ui, 'Snap end').click();
 
     const scene = await savedAndChecked(ui, 'pinned.json');
     expect(scene.elements[1]?.points).toEqual([
