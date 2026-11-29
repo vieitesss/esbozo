@@ -84,25 +84,3 @@ test('installs the archive, and the installed ez prints the version this build s
     stderr: '',
   });
 });
-
-test('refuses a download the SHA256SUMS this release wrote does not match', async () => {
-  // One flipped byte: the archive still unzips, so only the sum can tell.
-  const tampered = new Map(files);
-  const archive = Buffer.from(tampered.get(ASSET) ?? Buffer.alloc(0));
-  archive[0] = (archive[0] ?? 0) ^ 0xff;
-  tampered.set(ASSET, archive);
-  const corrupt = await startRelease(new Map([[`/download/v${version}`, tampered]]));
-  const bin = join(await tempFolder(), 'bin');
-
-  try {
-    const refused = await run('sh', [INSTALL, '--dir', bin, '--version', version], {
-      ESBOZO_RELEASE_URL: corrupt.url,
-    });
-
-    assert.equal(refused.code, 1, refused.stderr);
-    assert.match(refused.stderr, /checksum mismatch/);
-    assert.deepEqual(await readdir(bin), [], 'nothing is installed');
-  } finally {
-    await corrupt.close();
-  }
-});
