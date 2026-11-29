@@ -2,7 +2,8 @@
  * Browser seam: the Style note as a thing a person carries — its tape and its
  * paper carry it, a press on one of its buttons is still that button's pick,
  * Escape puts it back, a window that shrinks keeps it on the paper even mid-drag,
- * a selection that goes away mid-drag ends the drag, a second pointer on the
+ * a window that loses the focus or a finger the browser cancels mid-drag puts it
+ * back, a selection that goes away mid-drag ends the drag, a second pointer on the
  * paper is refused, the palette row returns it to the right edge, and a drop
  * makes the view clear the selection it landed on.
  *
@@ -13,7 +14,7 @@ import { test } from '@e2e-dev/web';
 import { afterAll, expect } from 'e2e';
 import { NOTE, clickScene, drag, openEditor, savedFiles, savedScene, settle } from './helpers.ts';
 import type { Point, Ui, View } from './helpers.ts';
-import { livePage } from './cdp.ts';
+import { blurPage, cancelTouch, livePage, touchCarry } from './cdp.ts';
 import { shot } from './pixels.ts';
 import type { Rect } from './pixels.ts';
 import { removeTempFolders } from '../test/temp.ts';
@@ -208,6 +209,57 @@ test('Escape in the middle of a drag puts the note back where it started', async
   expect(await band(ui, RIGHT_EDGE), 'Escape puts the note back at its right edge').toBeGreaterThan(PALED);
   expect(await band(ui, LEFT), 'and takes it off where the pointer had carried it').toBeLessThan(DARK);
   expect(await keptPlace(ui), 'a drag called off keeps no place').toBeNull();
+});
+
+test('a window that loses the focus during a drag of the note puts it back', async ({
+  app,
+  browser,
+  screen,
+}) => {
+  const ui = { app, browser, screen };
+  await browser.setViewport({ width: 1280, height: 800 });
+  await openWash(ui);
+
+  // The pointer a drag was following comes up in another window, so the drag ends
+  // here rather than wait for a release it will never get.
+  await drag(ui, TAPE, { x: 250, y: 500 }, 'left', async () => {
+    await blurPage();
+    await settle(ui);
+  });
+  await settle(ui);
+
+  expect(await band(ui, RIGHT_EDGE), 'a blur puts the note back at its right edge').toBeGreaterThan(
+    PALED,
+  );
+  expect(await band(ui, LEFT), 'and takes it off where the pointer had carried it').toBeLessThan(
+    DARK,
+  );
+  expect(await keptPlace(ui), 'a blur keeps no place').toBeNull();
+});
+
+test('a finger the browser cancels during a drag of the note puts it back', async ({
+  app,
+  browser,
+  screen,
+}) => {
+  const ui = { app, browser, screen };
+  await browser.setViewport({ width: 1280, height: 800 });
+  await openWash(ui);
+
+  // A finger presses the tape and carries the note most of the way to the left of
+  // the page; the browser then takes the press over, as it does for a scroll, and
+  // cancels it — a real `pointercancel`, with the pointer the drag really had.
+  await touchCarry(TAPE, { x: 250, y: 500 }, 5);
+  await cancelTouch();
+  await settle(ui);
+
+  expect(await band(ui, RIGHT_EDGE), 'a cancelled finger puts the note back').toBeGreaterThan(
+    PALED,
+  );
+  expect(await band(ui, LEFT), 'and takes it off where the finger had carried it').toBeLessThan(
+    DARK,
+  );
+  expect(await keptPlace(ui), 'a cancelled finger keeps no place').toBeNull();
 });
 
 test('a window that shrinks keeps the note on the paper, 16px in from the corner it was left at', async ({
