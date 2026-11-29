@@ -177,6 +177,14 @@ export class Connection {
     }
   }
 
+  /**
+   * Open a Scene by name. Writes the current Scene already queued land first,
+   * so a reopen reads the edit it just made instead of the bytes before it. A
+   * file that is not there is a Scene nobody has drawn yet: it opens empty and
+   * says so, and the first edit is what writes it — unless a person asked for
+   * it by name, which makes it a Scene there and then. A Scene that will not
+   * load leaves nothing writable, so a failed open is never a write.
+   */
   async open(name: string, options: { create?: boolean } = {}, bound = this.#token): Promise<void> {
     const request = ++this.#openRequest;
     const folder = this.#browsed;
@@ -205,6 +213,8 @@ export class Connection {
     if (source === null) {
       const scene = emptyScene(sceneStem(name) || 'Scene');
       if (options.create === true) {
+        // A person asked for this name, so it is a Scene now, SVG and all. Only
+        // a 404 the page did not ask for waits for its first edit.
         this.#load(scene, { folder, name }, 'saving');
         await this.save(scene);
         return;
@@ -224,6 +234,17 @@ export class Connection {
     this.#load(parsed.scene, { folder, name }, folder.readOnly ? 'idle' : 'saved');
   }
 
+  /**
+   * Write the Scene and the SVG beside it, to the Scene they were made for.
+   *
+   * The destination is fixed here, when the write is queued: a `save` or a
+   * `scene` that changes afterwards is another connection, and a write already
+   * queued is a person's edit to *this* Scene, so it goes where it was made and
+   * never to a URL the page names later. Writes land in order, and the status
+   * says `saved` only for the newest one, and only while the Scene it was made
+   * for is still the one in hand: a write that lands after the page moved to
+   * another Scene says nothing about the Scene it left.
+   */
   async save(scene: Scene): Promise<void> {
     const target = this.#target;
     if (target === null || target.folder.readOnly || this.#refused) {
