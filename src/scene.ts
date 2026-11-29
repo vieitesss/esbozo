@@ -487,10 +487,12 @@ export function serialiseFragment(scene: Scene, elements: readonly Element[]): s
 /**
  * The Elements a fragment carries, or null when the source is not a fragment.
  *
- * A bare array is not a fragment, and the version is checked by the same parser a
- * Scene file goes through, so a fragment with no version is the current one. The
- * Elements are resolved against the `defaults` of the Scene being pasted into, so
- * a fragment that carries no style still lands styled.
+ * A fragment is `{ "version": 1, "elements": [...] }`, and the version is
+ * checked by the same parser a Scene file goes through, so a fragment written by
+ * another schema is refused rather than repaired. A bare array is not a
+ * fragment, and a fragment with no version is the current one. The Elements are
+ * resolved against the `defaults` of the Scene being pasted into, so a fragment
+ * that carries no style still lands styled.
  */
 export function parseFragment(source: string, defaults: SceneStyle): Element[] | null {
   let raw: unknown;
