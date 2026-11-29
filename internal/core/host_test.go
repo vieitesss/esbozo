@@ -8,9 +8,6 @@ import (
 	"testing"
 )
 
-// TestHostTableAnswersEveryMethodEzHostDeclares keeps the two halves of the host
-// seam in step: `ez` answers the nine names src/core-host.ts declares, and no
-// other. A method added on either side reddens this before it reaches the core.
 func TestHostTableAnswersEveryMethodEzHostDeclares(t *testing.T) {
 	declared := ezHostMethodNames(t)
 	answered := slices.Sorted(maps.Keys(hostMethods))
@@ -20,7 +17,6 @@ func TestHostTableAnswersEveryMethodEzHostDeclares(t *testing.T) {
 	}
 }
 
-// ezHostMethodNames reads the methods of EzHost in src/core-host.ts, sorted.
 func ezHostMethodNames(t *testing.T) []string {
 	t.Helper()
 

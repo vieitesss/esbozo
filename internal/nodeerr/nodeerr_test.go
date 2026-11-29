@@ -6,7 +6,6 @@ import (
 	"testing"
 )
 
-// scratch is the temporary folder a subtest makes its real files in.
 func scratch(t *testing.T) string {
 	t.Helper()
 	if os.Geteuid() == 0 {
@@ -15,7 +14,6 @@ func scratch(t *testing.T) string {
 	return t.TempDir()
 }
 
-// readFailure is the error reading path returned, for a path that cannot be read.
 func readFailure(t *testing.T, path string) error {
 	t.Helper()
 	_, err := os.ReadFile(path)
@@ -25,7 +23,6 @@ func readFailure(t *testing.T, path string) error {
 	return err
 }
 
-// writeFailure is the error writing path returned, for a path that cannot be written.
 func writeFailure(t *testing.T, path string) error {
 	t.Helper()
 	err := os.WriteFile(path, []byte("{}"), 0o666)
@@ -35,7 +32,6 @@ func writeFailure(t *testing.T, path string) error {
 	return err
 }
 
-// mkdirFailure is the error creating dir returned, for a dir that cannot be made.
 func mkdirFailure(t *testing.T, dir string) error {
 	t.Helper()
 	err := os.MkdirAll(dir, 0o777)
@@ -45,7 +41,6 @@ func mkdirFailure(t *testing.T, dir string) error {
 	return err
 }
 
-// wording is the message a person is shown, beside the one Node shows for it.
 func wording(t *testing.T, got, want string) {
 	t.Helper()
 	if got != want {

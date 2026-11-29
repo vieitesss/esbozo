@@ -129,8 +129,6 @@ func listScenes(folder string, session *core.Session, cache *listingCache) ([]st
 	return scenes, nil
 }
 
-// listedAsScene is whether a folder lists one of its regular files: by its name
-// alone, or by reading it as a Scene too.
 func listedAsScene(path string, names core.SceneNames, session *core.Session, cache *listingCache) (bool, error) {
 	switch names.Listed {
 	case core.SceneListingAlways:

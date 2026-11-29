@@ -48,8 +48,6 @@ func newRuntime() (*goja.Runtime, error) {
 	return vm, nil
 }
 
-// hostMethod answers one name of the host seam: the value the core receives, or
-// the Go error installHost throws into it as a JavaScript error.
 type hostMethod func(vm *goja.Runtime, call goja.FunctionCall) (goja.Value, error)
 
 // hostMethods is the seam `ez` answers: one entry per method of EzHost in
