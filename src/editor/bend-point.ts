@@ -42,6 +42,13 @@ export function shaftIn(scene: Scene, id: string): ArrowOrLineElement | null {
   return element !== undefined && isShaft(element) ? element : null;
 }
 
+/**
+ * The one bend point the selection holds, and the lifetime it has. A press picks
+ * it; a change of the selection, a removal, another Scene and a page that may
+ * only read let it go; and the delete press that spends it leaves a held key
+ * nothing to do, so the key does not walk on from the point to the shaft behind
+ * it. Every one of those is decided here, so no index outlives the point it named.
+ */
 export class PickedBend {
   #held: Bend | null = null;
   #spent = false;
@@ -58,6 +65,11 @@ export class PickedBend {
     this.#held = null;
   }
 
+  /**
+   * Whether this delete press runs: a held key whose press is already spent runs
+   * nothing, so it does not go on to the shaft the point is a part of. Only a new
+   * press of a delete key is one, so a key pressed inside the hold is not.
+   */
   pressDelete(repeated: boolean): boolean {
     if (repeated && this.#spent) {
       return false;
@@ -66,6 +78,12 @@ export class PickedBend {
     return true;
   }
 
+  /**
+   * The point this delete press removes, spending the press whether the point may
+   * go or not: the shaft behind it answers only to a press of its own. A press
+   * that finds no point spends nothing, so a held key stays spent even when a
+   * palette Delete runs inside its hold.
+   */
   spend(): Bend | null {
     if (this.#held !== null) {
       this.#spent = true;
@@ -117,6 +135,7 @@ export function mayRemove(shaft: ArrowOrLineElement): boolean {
   return !(points.length === 3 && target !== null && target === snapTargetId(end));
 }
 
+/** Only a point `mayRemove` allows goes, so the caller asks that first. */
 export function withoutBend(element: ArrowOrLineElement, index: number): ArrowOrLineElement {
   const points = [...element.points];
   points.splice(index, 1);
