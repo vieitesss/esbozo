@@ -305,6 +305,7 @@ export interface DrawnGeometry {
   /** The path a Shaft draws, its ends resolved and a covered bend's ink stopped, or null. */
   readonly path: ShaftPath | null;
   readonly heads: readonly HeadInk[];
+  /** The bend points a Shaft turns by, in drawing order. */
   readonly bends: readonly DrawnBend[];
   readonly dots: readonly DrawnDot[];
   /** The Label's words as Layout placed them, or null where it has none. */

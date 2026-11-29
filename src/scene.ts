@@ -166,7 +166,7 @@ interface DiamondElement extends LabelledBase {
 export type OutlinedElement = RectangleElement | EllipseElement | DiamondElement;
 
 interface ArrowOrLineBase extends LabelledBase {
-  /** The two ends, and any bend points between them. */
+  /** The two ends, and any bend points between them, in drawing order. */
   points: [Point, Point, ...Point[]];
   heads: Heads;
   /** Where the Label sits on the drawn shaft; a shaft without it lets Layout place its words. */
