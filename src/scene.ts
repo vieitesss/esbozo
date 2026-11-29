@@ -717,8 +717,9 @@ function validateSnapTargets(
 
 /**
  * Why two ends Snapped to one Element cannot both be drawn there, or null when
- * they can: two ends on one outline need two places to be, so two ends drawn on
- * one point of it have no direction to draw the shaft along.
+ * they can: two ends on one outline need two outline points to have a direction
+ * to draw the shaft along, and a hair apart in the box may still be the same
+ * foot on the outline.
  */
 function bothEndsProblem(
   start: Point,
