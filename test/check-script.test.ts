@@ -4,8 +4,7 @@
  * What is asserted is the contract the wrapper keeps: the same six steps in
  * order (the four before `test` with `--static`), fail-fast, the ok summary
  * as the last line, the FAILED summary with the first decisive error and the
- * failing step's exit code, and through the real pnpm wrapper the failure
- * summary within the last three lines, where pnpm's own footer follows it.
+ * failing step's exit code.
  */
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
