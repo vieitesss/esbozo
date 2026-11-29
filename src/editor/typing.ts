@@ -172,6 +172,8 @@ export class Typing {
     if (raw === wordsOf(element)) {
       return true;
     }
+    // A character XML cannot hold is refused as typed, before a trim can hide
+    // it; everything else the Scene checks is the words it would keep.
     const words = hasXmlInvalidChars(raw) ? raw : keptWords(raw);
     return this.#land(
       this.#wordsScene(element, words),
