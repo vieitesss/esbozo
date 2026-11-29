@@ -634,6 +634,8 @@ const draw: DragKind<Extract<Drag, { kind: 'draw' }>> = {
   },
   finish(drag, run) {
     if (drag.placing !== null) {
+      // The gesture is over before the Scene changes: a tool that goes back to
+      // Select must find no place in hand to end.
       run.release();
       finishPlace(run, drag, drag.placing);
     }
