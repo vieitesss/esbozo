@@ -17,6 +17,7 @@ export interface EzHost {
   cwd(): string;
   bundledFont(): ArrayBuffer;
   bundledFontMetrics(): string;
+  // goja has no WebAssembly, so resvg runs in the host.
   rasterise(svg: string, options: string): ArrayBuffer;
 }
 
