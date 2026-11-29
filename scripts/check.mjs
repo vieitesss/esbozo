@@ -1,5 +1,7 @@
 /**
- * Run the six `pnpm check` steps in order, streaming their output live and
+ * Run the six `pnpm check` steps in order (with `--static`, only the four
+ * that need no build, without `test` and `check:go`: `pnpm check:static`),
+ * streaming their output live and
  * printing a one-line summary (`check: ok (...)` or
  * `check: FAILED at <step> — <error>`) as the script's own last line. Through
  * `pnpm check`, pnpm appends its own `[ELIFECYCLE] Command failed...` footer
@@ -8,7 +10,8 @@
  */
 import { spawn } from 'node:child_process';
 
-const STEPS = ['typecheck', 'lint', 'knip', 'check-rules', 'test', 'check:go'];
+const ALL_STEPS = ['typecheck', 'lint', 'knip', 'check-rules', 'test', 'check:go'];
+const STEPS = process.argv.includes('--static') ? ALL_STEPS.filter((step) => step !== 'test' && step !== 'check:go') : ALL_STEPS;
 
 const ANSI_PATTERN = new RegExp(`${String.fromCharCode(27)}\\[[0-9;?]*[ -/]*[@-~]`, 'g');
 
