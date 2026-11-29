@@ -29,6 +29,10 @@ export class History {
     return this.#future.length > 0;
   }
 
+  /**
+   * Returns false, and records nothing, when the change left the Scene as it
+   * was.
+   */
   record(after: string): boolean {
     if (after === this.#present) {
       return false;
