@@ -19,7 +19,6 @@ export interface EndTarget {
   readonly anchor?: Anchor;
 }
 
-/** Which end of a Shaft a place is measured from. */
 type End = 'start' | 'end';
 
 const CORNER_RADIUS = 12;
@@ -123,40 +122,19 @@ export function pointOnOutline(outline: Outline, from: Point): Point {
 
 const OUTLINE_WALK = 72;
 
-/**
- * How near the outline a crossing walk leaves the ink: a quarter pixel, so the
- * ink stops outside the fill and no further from it than that. A walk counting
- * halvings instead bounds its own parameter, and a Scene's coordinates are only
- * required to be finite, so a long enough leg turns that into pixels by the
- * hundred.
- */
 const CROSSING_PX = 0.25;
 
-/** Halvings a crossing walk may take before it settles for the nearest it can measure. */
 const CROSSING_STEPS = 60;
 
-/** Angles the ellipse is walked at before the walk is narrowed. */
 const ELLIPSE_WALK = 360;
 
-/** Steps the ellipse walk is narrowed by, each a third of the span it has left. */
 const ELLIPSE_STEPS = 48;
 
-/**
- * The point of an outline nearest a place in its box: the place an Anchored end
- * is drawn at. A rectangle and a diamond are walked edge by edge and fillet by
- * fillet, and an ellipse is walked around and then narrowed, because the
- * nearest point of an ellipse has no closed form worth the arithmetic. Ties
- * take the earlier piece of the outline, so a shot through the very middle of a
- * rectangle — the same distance from all four edges — lands on the top one.
- * The middle of an ellipse's box has no nearest point to take: every point of a
- * circle is the same distance from it, and the walk decides which one wins.
- */
 function nearestOnOutline(outline: Outline, spot: Point): Point {
   if (outline.type === 'ellipse') {
     return nearestOnEllipse(outline, spot);
   }
   const corners = fillets(outline);
-  // Replaced by the first candidate, which every convex outline has.
   let best: Point = corners[0]!.vertex;
   let bestDistance = Number.POSITIVE_INFINITY;
   for (const [index, corner] of corners.entries()) {
@@ -175,7 +153,6 @@ function nearestOnOutline(outline: Outline, spot: Point): Point {
   return best;
 }
 
-/** The closest point of a segment to `spot`: the perpendicular foot, held to its ends. */
 function onSegment(from: Point, to: Point, spot: Point): Point {
   const along = { x: to.x - from.x, y: to.y - from.y };
   const squared = along.x * along.x + along.y * along.y;
@@ -187,7 +164,6 @@ function onSegment(from: Point, to: Point, spot: Point): Point {
   return { x: from.x + along.x * along01, y: from.y + along.y * along01 };
 }
 
-/** The closest point of a fillet's arc to `spot`, or null where its foot is off the arc. */
 function onArc(fillet: Fillet, spot: Point): Point | null {
   const offset = { x: spot.x - fillet.centre.x, y: spot.y - fillet.centre.y };
   const length = Math.hypot(offset.x, offset.y);
@@ -225,8 +201,6 @@ function nearestOnEllipse(outline: Outline, spot: Point): Point {
     }
   }
 
-  // One step either side of the nearest sample holds the nearest point: the
-  // walk is fine enough that the distance only ever falls towards it.
   let low = best - 2 * Math.PI / ELLIPSE_WALK;
   let high = best + 2 * Math.PI / ELLIPSE_WALK;
   for (let step = 0; step < ELLIPSE_STEPS; step += 1) {
@@ -269,27 +243,15 @@ export function anchorOf(outline: Outline, point: Point): Anchor {
   };
 }
 
-/**
- * How far across a box a point sits, as a fraction of that side, rounded to the
- * decimals that put the drawn point back within half a pixel of where it was.
- * Each axis stays inside 1/√2 px, so the two together move the point at most
- * 0.5 px, and a box too small to round further keeps the fractions it can.
- */
 function fractionAcross(offset: number, side: number): number {
   if (side <= 0) {
     return 0;
   }
-  // Rounding to `places` decimals moves the spot by at most side / 10 ** places
-  // / 2 along this side. Rounding up from log10(side √2) keeps that under 1/√2.
   const places = Math.max(0, Math.ceil(Math.log10(side * Math.SQRT2)));
   const scale = 10 ** places;
   return Math.min(1, Math.max(0, Math.round((offset / side) * scale) / scale));
 }
 
-/**
- * Where an Anchored end is drawn: the outline point nearest the place its
- * Anchor names in the target's box.
- */
 function anchoredPoint(target: EndTarget | undefined): Point | null {
   if (target === undefined || target.anchor === undefined) {
     return null;
@@ -326,11 +288,6 @@ function settledEnds(
   return anotherShaft(startTarget.outline, endTarget.outline) ?? [from, to];
 }
 
-/**
- * One end of a two-point shaft: where its Anchor draws it, or the rule an end
- * with no Anchor has always taken — towards the other end's target centre, or
- * towards the other end's own point when that end is free.
- */
 function endOf(
   point: Point,
   target: EndTarget | undefined,
@@ -530,11 +487,6 @@ const CURVE_MAX_TIGHT = (CURVE_MAX_STEPS * CURVE_MAX_STEPS * 8 * CURVE_FLATNESS)
 
 const CURVE_SOLVE_STEPS = 40;
 
-/**
- * How small a quadratic's square term may be, against the rest of it, before the
- * equation is read as the straight line it is: a shape 12 orders smaller than
- * its own coefficients carries no curvature a float can still resolve.
- */
 const QUADRATIC_EPSILON = 1e-12;
 
 const CURVE_TOUCH = 1e-3;
@@ -553,11 +505,6 @@ interface CurvedPiece extends ShaftPieceBase {
   readonly kind: 'curved';
   readonly control1: Point;
   readonly control2: Point;
-  /**
-   * The arc length at each of the piece's own steps: `arcs[i]` is the length
-   * from `from` to the point at `u = i / (arcs.length - 1)`, so the last one is
-   * the whole piece. Measured once, so nothing has to walk the curve again.
-   */
   readonly arcs: readonly number[];
 }
 
@@ -591,18 +538,10 @@ interface ShaftDot {
 }
 
 interface DrawnPoints {
-  /** Every point the ink runs through, with each end landed on its outline. */
   readonly drawn: Point[];
-  /** The target a covered end stops at, or null where its ink runs free. */
   readonly covered: { readonly start: Outline | null; readonly end: Outline | null };
 }
 
-/**
- * The points a Shaft is drawn through: each Snapped end landed on its target's
- * outline, at its Anchor or where the rule for an end without one puts it. An
- * end whose neighbouring point a move carried inside the target it Snaps to is
- * reported as covered, and the ink stops where it enters that target.
- */
 function drawnPoints(
   points: readonly [Point, Point, ...Point[]],
   startTarget: EndTarget | undefined,
@@ -627,9 +566,6 @@ function drawnPoints(
     [drawn[0], drawn[last]] = loopEnds(startTarget.outline, points[1]);
     return { drawn, covered };
   }
-  // Both ends land on their outlines before either is cut, so the ink a covered
-  // end stops at is the ink drawn from where the other end draws, not from the
-  // place the Scene still stores for it.
   if (anchoredStart !== null) {
     drawn[0] = anchoredStart;
   } else if (startTarget !== undefined) {
@@ -643,17 +579,6 @@ function drawnPoints(
   return { drawn, covered };
 }
 
-/**
- * Lands a Snapped end on its target's outline and says which target still has
- * ink to cut, or null where the end already sits where the ink is drawn. An end
- * whose neighbour is inside the target gives the aim no direction: `pointOnOutline`
- * reads the ray from the target's middle to that neighbour, and a neighbour near
- * the middle sends it to an arbitrary part of the outline — an ellipse's top — so
- * the spline through that landing leaves the fill and comes back in on a flank,
- * which is no entry at all. Such an end is put where the leg reaching it from
- * outside crosses the outline instead, with the points the walk covered collapsed
- * onto it; `entryAlong` then trims whatever ink the collapse leaves running on.
- */
 function landedEnd(
   drawn: Point[],
   points: readonly [Point, Point, ...Point[]],
@@ -684,11 +609,6 @@ function landedEnd(
   return target;
 }
 
-/**
- * How far along the ink a covered end enters its target. The walk starts at
- * that end, which is drawn on the outline, and reads the ink itself: the first
- * place the curve is outside the target is where the ink has to stop.
- */
 function entryAlong(pieces: readonly ShaftPiece[], target: Outline, side: End): number | null {
   const outward = side === 'start' ? 1 : -1;
   const start = side === 'start' ? 0 : pieces.length - 1;
@@ -708,17 +628,6 @@ function entryAlong(pieces: readonly ShaftPiece[], target: Outline, side: End): 
   return null;
 }
 
-/**
- * The fraction of a piece where it crosses into `target`, answered on both
- * sides: the piece is known to be inside the target at the covered end and
- * outside it where the ink comes from, so the walk halves that span until the
- * two are `CROSSING_PX` apart and no ink runs on into the fill. A round spline
- * through an aim a little off the target's middle crosses the outline more than
- * once — in on the near edge, out, and back in — and halving the whole piece
- * settles on whichever crossing its halves disagree across, a flank graze far
- * from the entry. So the walk finds the first place the ink is inside first,
- * and halves only the step before it.
- */
 function entrySides(
   piece: ShaftPiece,
   target: Outline,
@@ -741,14 +650,6 @@ function entrySides(
   return { inside, outside };
 }
 
-/**
- * The two fractions of a piece either side of the first place the ink enters
- * `target`, read from the end the ink comes from: the piece is walked a quarter
- * pixel at a time until a sample is inside the outline, which leaves the one
- * before it outside. Only the spans where the piece lies within the target's own
- * box are read — its outline is inside that box — so the walk costs what the
- * target is worth, not what a leg a trillion pixels long is.
- */
 function entrySpan(
   piece: ShaftPiece,
   target: Outline,
@@ -779,21 +680,11 @@ function entrySpan(
   return { inside: side === 'start' ? 0 : 1, outside: free };
 }
 
-/**
- * Where the leg between a point outside an outline and one inside it crosses the
- * outline: read on a straight piece, so the same quarter pixel that stops a cut
- * stops this walk, and answered on the inside, where the ink ends.
- */
 function crossingInto(target: Outline, outside: Point, inside: Point): Point {
   const leg = straight(outside, inside);
   return pointOf(leg, entrySides(leg, target, 'end').inside);
 }
 
-/**
- * The ink cut at a distance along it, counted from one end: the piece the cut
- * falls in keeps the curve it was drawn on, so the ink left before it holds the
- * control points it always had.
- */
 function cutAt(pieces: readonly ShaftPiece[], distance: number, side: End): ShaftPiece[] {
   const kept: ShaftPiece[] = [];
   let walked = 0;
@@ -816,7 +707,6 @@ function cutAt(pieces: readonly ShaftPiece[], distance: number, side: End): Shaf
   return kept;
 }
 
-/** The segments the same cut leaves, in the arc lengths the shorter ink keeps. */
 function cutSegments(
   segments: readonly ShaftSegment[],
   distance: number,
@@ -858,8 +748,6 @@ export function shaftPath(
 ): ShaftPath {
   const { drawn, covered } = drawnPoints(points, startTarget, endTarget);
   const whole = piecesOf(gathered(drawn, points, corners));
-  // Both entries are measured on the whole ink, so a cut at one end says nothing
-  // about where the other end's crossing lies.
   const entries: [number | null, number | null] = [
     covered.start === null ? null : entryAlong(whole.pieces, covered.start, 'start'),
     covered.end === null ? null : entryAlong(whole.pieces, covered.end, 'end'),
@@ -991,12 +879,6 @@ function span(from: Point, to: Point): number {
   return Math.sqrt(Math.hypot(to.x - from.x, to.y - from.y));
 }
 
-/**
- * The tangent the smooth curve passes by one point of the run with: the one-sided
- * secant at either end, and the knot-weighted average of the two secants around
- * a point in the middle. A zero tangent means the run doubles back here, and the
- * curve comes to a cusp its neighbours cannot smooth away.
- */
 function tangentAt(run: readonly Point[], index: number, spans: readonly number[]): Point {
   const point = run[index]!;
   if (index === 0) {
@@ -1037,10 +919,6 @@ export function curve(
   return { kind: 'curved', from, control1, control2, to, arcs, length: arcs[arcs.length - 1]! };
 }
 
-/**
- * The same span drawn as the straight line it is: control points a third and two
- * thirds of the way, so the piece keeps its kind, its ends and its arc lengths.
- */
 function flatCurve(from: Point, to: Point): CurvedPiece {
   const control1 = lerp(from, to, 1 / 3);
   const control2 = lerp(from, to, 2 / 3);
@@ -1093,11 +971,6 @@ function curveSteps(from: Point, control1: Point, control2: Point, to: Point): n
   return Math.min(CURVE_MAX_STEPS, Math.max(CURVE_MIN_STEPS, steps));
 }
 
-/**
- * How far the control points pull a curve off the line between its ends: the
- * larger of the two second differences, which is what says how much ink the
- * span has to bend.
- */
 function tightness(from: Point, control1: Point, control2: Point, to: Point): number {
   return Math.max(
     Math.hypot(from.x - 2 * control1.x + control2.x, from.y - 2 * control1.y + control2.y),
@@ -1105,12 +978,6 @@ function tightness(from: Point, control1: Point, control2: Point, to: Point): nu
   );
 }
 
-/**
- * The two points a fillet leaves a `sharp` vertex by: `FILLET_RADIUS` back along
- * each leg, and never further than half of either one, so the two legs of a
- * tight corner cannot cross the arc or each other and the corner never inverts.
- * `gathered` dropped repeated points, so both legs have a length to halve.
- */
 function filletEnds(previous: Point, vertex: Point, next: Point): [Point, Point] {
   const pullback = Math.min(
     FILLET_RADIUS,
@@ -1153,10 +1020,6 @@ function directionAt(piece: ShaftPiece, u: number): Point {
   if (tangent.x !== 0 || tangent.y !== 0) {
     return unit({ x: 0, y: 0 }, tangent);
   }
-  // A cusp: the derivative vanishes where the shaft stops and turns back on
-  // itself, so read the direction from the ink a hair before it — or after it,
-  // at the very start. Falling back on "rightwards" would turn a vertical
-  // shaft's Label up instead of keeping it beside the ink.
   const reach = u > CURVE_TOUCH ? u - CURVE_TOUCH : u + CURVE_TOUCH;
   const here = pointOf(piece, u);
   const there = pointOf(piece, reach);
@@ -1312,11 +1175,8 @@ function curveTurns(piece: CurvedPiece, axis: 'x' | 'y'): number[] {
 }
 
 /**
- * The roots of `a·t² + b·t + c`. A cubic's extrema sit where its derivative
- * vanishes, and where the ink goes is what the page, the box and the picking all
- * read, so this solve keeps its precision: a square term that vanishes against
- * the others is read as the straight line it is, and the pair of roots is formed
- * without subtracting two numbers that nearly cancel.
+ * The roots of `a·t² + b·t + c`: a square term that vanishes against the others
+ * is read as the straight line it is.
  */
 export function quadraticRoots(a: number, b: number, c: number): number[] {
   const scale = Math.max(Math.abs(a), Math.abs(b), Math.abs(c));
@@ -1572,12 +1432,6 @@ export function cutAtGap(pieces: readonly ShaftPiece[], gap: Box): CutPath[] {
   return cut;
 }
 
-/**
- * The fractions of a piece where it lies within `box`: the spans the entry walk
- * reads, so a piece never crossed there costs nothing. A rectangle, a diamond
- * and an ellipse all keep their outline inside their box, so the spans hold
- * every place the piece can be inside the target.
- */
 function spansWithin(piece: ShaftPiece, box: Box): [number, number][] {
   const stops = [0, ...edgeCrossings(piece, box), 1];
   const spans: [number, number][] = [];

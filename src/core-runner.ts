@@ -3,7 +3,6 @@
  * `begin`/`answer` pair the host drives.
  */
 
-/** The answer every command starts from, and the fields the host reads first. */
 export interface Result {
   readonly ok: boolean;
   readonly exitCode: number;
@@ -11,16 +10,13 @@ export interface Result {
   readonly notes: readonly string[];
 }
 
-/** One command: the request keys it takes, and the work those keys feed. */
 export interface Command {
   readonly keys: readonly string[];
   readonly run: (request: Record<string, unknown>) => Promise<Result>;
 }
 
-/** Every command the core has, by kind. */
 export type Commands = Readonly<Record<string, Command>>;
 
-/** The host's side of the protocol. */
 export interface Protocol {
   begin(request: object, kind: string): void;
 

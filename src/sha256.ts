@@ -1,11 +1,9 @@
 /**
- * SHA-256 in plain TypeScript.
+ * SHA-256 in plain TypeScript, from FIPS 180-4.
  *
  * The Scene hash and the seed derived from an Element id have to come out the
  * same in the CLI and in the editor's browser bundle, so the shared Scene and
- * Renderer code cannot lean on `node:crypto`. This is a direct transcription of
- * FIPS 180-4: synchronous, no DOM, no dependency, and the same hex output as
- * OpenSSL's sha256 for the same bytes.
+ * Renderer code cannot lean on `node:crypto`.
  */
 
 const ROUND_CONSTANTS = new Uint32Array([
@@ -28,7 +26,7 @@ export function sha256Hex(input: string | Uint8Array): string {
  * SHA-256 of a UTF-8 string, as lowercase hex, from the platform's own digest
  * where it has one — the browser's SubtleCrypto hashes off the task that asked,
  * so a save is not a long task. The bytes are the string's either way, so this
- * is `sha256Hex`'s digest: a browser and the CLI hash one Scene to one hash.
+ * is `sha256Hex`'s digest.
  */
 export async function sha256HexAsync(text: string): Promise<string> {
   const bytes = new TextEncoder().encode(text);
@@ -121,7 +119,7 @@ export function sha256(input: Uint8Array): Uint8Array {
 /**
  * Prefer the platform's own digest where the host hands one over: Go's
  * `crypto/sha256` under `internal/core`, because goja has no JIT to run this
- * module's loop. A browser hands over nothing, and keeps this module's.
+ * module's loop.
  */
 let handedDigest: ((bytes: Uint8Array) => Uint8Array) | null = null;
 
