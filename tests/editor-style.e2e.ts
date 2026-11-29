@@ -16,7 +16,7 @@ import {
   savedScene,
   settle,
 } from './helpers.ts';
-import type { Ui, View } from './helpers.ts';
+import type { Point, Ui, View } from './helpers.ts';
 import { shot } from './pixels.ts';
 import type { Rect } from './pixels.ts';
 import { SCENE_SOURCE, MIXED_SOURCE, THREE_SOURCE, control } from './editor-shared.ts';
@@ -57,24 +57,11 @@ const BELOW_BORDER: Rect = { x: 1050, y: 489, width: 175, height: 17 };
 /** The last rows the card has room to paint, just inside that border. */
 const INSIDE_BORDER: Rect = { x: 1050, y: 450, width: 175, height: 30 };
 
-/**
- * How many pixels of the note's drawing sit out of sight inside its own card: a
- * note that keeps more rows than it shows scrolls them, rather than hanging them
- * past its border, or cutting them off where nothing can reach them.
- */
-function hiddenRows(browser: Ui['browser']): Promise<number> {
-  return browser.evaluate(() => {
-    const note = document.querySelector('esbozo-editor .style-note');
-    if (!(note instanceof HTMLElement)) {
-      throw new Error('no Style note to measure');
-    }
-    let hidden = 0;
-    for (const box of [note, ...note.querySelectorAll('div')]) {
-      hidden = Math.max(hidden, box.scrollHeight - box.clientHeight);
-    }
-    return hidden;
-  });
-}
+/** A strip of the card's rows, low in its border: what the scroll moves through it. */
+const ROWS_AT_BOTTOM: Rect = { x: 1050, y: 400, width: 175, height: 60 };
+
+/** A point on the rows the note cannot show at that window: inside its border. */
+const OVER_ROWS: Point = { x: 1150, y: 430 };
 
 test('a note taller than the window scrolls its rows inside its border', async ({
   app,
@@ -101,8 +88,24 @@ test('a note taller than the window scrolls its rows inside its border', async (
   );
   expect(page.darkCount(BELOW_BORDER, 0.6), 'and none of them past its own border').toBe(0);
 
-  // The rows it cannot show are a scroll away, not gone.
-  expect(await hiddenRows(browser), 'the note keeps more rows than it shows').toBeGreaterThan(0);
+  // The rows it cannot show are a scroll away, not gone: a wheel inside the note's
+  // border scrolls its own rows, so the strip of them the pointer rests on is not
+  // the ink it was.
+  await browser.mouse.move(OVER_ROWS.x, OVER_ROWS.y);
+  const resting = (await shot(ui)).darkCount(ROWS_AT_BOTTOM, 0.6);
+  await browser.mouse.wheel(0, 600);
+  await settle(ui);
+  expect(
+    (await shot(ui)).darkCount(ROWS_AT_BOTTOM, 0.6),
+    'the wheel scrolls the rows the note cannot show',
+  ).not.toBe(resting);
+
+  // And the row that scrolled into the card is a control a person presses: three
+  // Rectangles 100, 80 and 60 wide, their outer edges kept where they are, come to
+  // even 90px gaps, so the middle one starts at 230 — the pick the saved Scene keeps.
+  await control(ui, 'Spread: horizontal').click();
+  const scene = await savedScene(ui);
+  expect(scene.elements.map((element) => element.x)).toEqual([40, 230, 400]);
 });
 
 test('the note names the one Text a new Scene holds, once it is placed', async ({ app, browser, screen }) => {
