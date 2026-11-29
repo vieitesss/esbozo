@@ -28,20 +28,10 @@ import type { TextSession } from './text-session.js';
 import type { Typing } from './typing.js';
 import { wordAt } from './words.js';
 
-/** How far off the ink a click still picks an arrow or line, in screen pixels. */
 const PICK_TOLERANCE = 6;
-/** How long, and how near, a second click is still the same double-click. */
 const DOUBLE_CLICK_MS = 500;
 const DOUBLE_CLICK_SLOP = 4;
 
-/**
- * Whether a press is the second half of a double-click: near the first in
- * time and place, and no Shift on either, because a press that adds to a
- * selection is about the selection and not about the word under it. A press
- * that took a bend handle pairs with a press on that same handle and with
- * nothing else: a click on the shaft is no half of the pair that removes a
- * point, and stays a click of its own until one lands on the handle.
- */
 function isDoubleClick(first: Press, second: Press): boolean {
   const bend = first.bend;
   const taken = second.bend;
@@ -56,10 +46,6 @@ function isDoubleClick(first: Press, second: Press): boolean {
   );
 }
 
-/**
- * Whether a pointer is still within the click's own slop of where it landed: the
- * line between a click and a drag, and the only threshold a gesture reads.
- */
 function withinSlop(from: Point, at: Point): boolean {
   return (
     Math.abs(at.x - from.x) <= DOUBLE_CLICK_SLOP && Math.abs(at.y - from.y) <= DOUBLE_CLICK_SLOP
@@ -77,9 +63,7 @@ export type Drag =
       kind: 'move';
       from: Point;
       origins: Map<string, SceneElement>;
-      /** The Elements as the pointer has moved them, by id. */
       shown: Map<string, SceneElement>;
-      /** How far the pointer has carried them: what the painted groups are moved by. */
       by: Point;
     }
   | { kind: 'resize'; id: string; handle: Handle; origin: Box; from: Point; shown: SceneElement }
@@ -87,24 +71,10 @@ export type Drag =
       kind: 'draw';
       tool: Exclude<ElementTool, 'text'>;
       id: string;
-      /** Where this press landed: the click the release is measured from. */
       from: Point;
-      /** What the drag has drawn so far: a preview, not an Element of the Scene yet. */
       preview: SceneElement;
-      /** The Element the dragged end would attach to, or null over paper. */
       target: string | null;
-      /**
-       * Whether the press that started this draw held Shift, as it held it when
-       * it landed: a Shift press is about the selection, so the click it places
-       * as a shaft's first point is no half of a double-click either.
-       */
       shift: boolean;
-      /**
-       * The points a place has put down, or null while the gesture is one drag.
-       * A press that never left the click's own slop places the first point
-       * instead of drawing a shaft between two, and the half-made shaft then
-       * stays in hand between presses until it is finished.
-       */
       placing: Placing | null;
     }
   | {
@@ -112,30 +82,19 @@ export type Drag =
       id: string;
       which: End;
       from: Point;
-      /** Where the end draws now: a Snapped end is picked up on its outline. */
       origin: Point;
-      /** The Element this end would attach to, or null over paper. */
       target: string | null;
-      /** Whether the handle has moved at all during the gesture. */
       moved: boolean;
       shown: SceneElement;
     }
   | {
       kind: 'bend';
       id: string;
-      /** The point the handle stands on: a bend between the ends, never an end. */
       index: number;
-      /**
-       * Whether the press pulled this point out of a segment's dot: it is not in
-       * the Scene yet, and a press that carries nothing leaves it out.
-       */
       inserted: boolean;
-      /** Whether the press held Shift: a Shift press is about the selection, so it picks no point. */
       shift: boolean;
       from: Point;
-      /** The bend as the Scene stores it: where the pointer grabbed it, or where the dot stood. */
       origin: Point;
-      /** Whether the handle has moved at all during the gesture. */
       moved: boolean;
       shown: SceneElement;
     }
@@ -143,57 +102,33 @@ export type Drag =
   | {
       kind: 'label';
       id: string;
-      /** The drawn shaft the Label rides, as the press found it, ink and bends and all. */
       path: ShaftPath;
-      /** Where the press landed on the page: the click's own slop is measured from here. */
       from: Point;
-      /** How far off the words' middle the press landed: the words keep that hold. */
       grab: Point;
-      /** Whether the words have moved: until then the Scene is the Scene as it was. */
       moved: boolean;
-      /** The Element as the drag shows its Label placed. */
       shown: SceneElement;
     }
   | {
       kind: 'words';
-      /** Where the selection is anchored, as an offset into the field's words. */
       from: number;
     }
   | { kind: 'box'; from: Point; to: Point; additive: boolean };
 
-/**
- * A shaft being placed: the points it has put down, in the Scene's own
- * coordinates, and the click that put the last one there — two clicks in a row
- * on one place are the double-click that finishes it.
- */
 interface Placing {
-  /** The points placed so far, whole-pixel, no Snap on any: only an end Snaps. */
   readonly points: readonly Point[];
-  /**
-   * Where the pointer came up for the last of them, before the Scene rounds it:
-   * the Snap is read from here, as a dragged end's is read from its release.
-   */
   readonly release: Point;
-  /** The last placed click, until a drag or a finish breaks the pair. */
   readonly click: Press | null;
-  /** Whether the last placed point was clicked with Alt: that end stays free. */
   readonly skipSnap: boolean;
 }
 
-/** A point as the Scene stores every coordinate. */
 function whole(point: Point): Point {
   return { x: Math.round(point.x), y: Math.round(point.y) };
 }
 
-/** The tools that draw a shaft between points: a drag's two, and a place's many. */
 function drawsStroke(tool: Exclude<ElementTool, 'text'>): tool is 'arrow' | 'line' {
   return tool === 'arrow' || tool === 'line';
 }
 
-/**
- * The Element a stroke tool drew, narrowed: an arrow or line tool draws a shaft
- * and never a box, so this cannot be another type.
- */
 function strokeOf(element: SceneElement): ArrowOrLineElement {
   if (!isShaft(element)) {
     throw new Error(`a stroke tool drew a ${element.type}`);
@@ -201,29 +136,12 @@ function strokeOf(element: SceneElement): ArrowOrLineElement {
   return element;
 }
 
-/**
- * The gestures whose preview is a swap of Elements: the groups a move carries,
- * the one Element a resize or a dragged end draws, and a Label the pointer has
- * taken off its shaft. Those are shown as the pointer has made them, and only
- * those: the rest of the Scene is the Scene.
- */
 type ShownDrag = Extract<Drag, { kind: 'move' | 'resize' | 'end' | 'bend' | 'label' }>;
 
-/**
- * The Elements a swap-of-Elements gesture hands the Scene in place of its own:
- * the groups a move carries, or the one Element a resize, a dragged end, a bend
- * or a Label swaps. The frame the drag draws and the edit its release lands read
- * this one map, so a gesture cannot show one thing and save another.
- */
 function swapOf(drag: ShownDrag): ReadonlyMap<string, SceneElement> {
   return drag.kind === 'move' ? drag.shown : new Map([[drag.id, drag.shown]]);
 }
 
-/**
- * The Scene's Elements as the gesture in flight shows them. The ink the pointer
- * leaves and the Scene the release settles are this one projection, so a drag
- * can never show one thing and save another.
- */
 function shownElements(elements: SceneElement[], drag: ShownDrag): SceneElement[] {
   const shown = swapOf(drag);
   return elements.map((element) => shown.get(element.id) ?? element);
@@ -249,34 +167,17 @@ export interface Preview extends Shown {
   readonly snapTarget: string | null;
 }
 
-/**
- * One gesture kind's entry: whether it changes the Scene, what it shows while it
- * is in flight, how a pointer sample carries it, and what its release settles.
- * The state machine dispatches to the entry of the drag in flight, so a new kind
- * is one more entry and nothing outside this module learns its name.
- */
 interface DragKind<D extends Drag> {
-  /** Whether this gesture changes the Scene: Escape and a read-only page end it. */
   readonly holdsScene: boolean;
-  /** Whether it is the selection sweep a read-only page and Escape cancel. */
   readonly sweeping?: boolean;
-  /** Whether it holds the page in the hand, so the pencil stands down. */
   readonly panning?: boolean;
-  /** What the drag shows the page, or null where the page keeps the words' own preview. */
   preview(drag: D, scene: Scene): Preview | null;
-  /** One pointer sample: the drag as the pointer leaves it. */
   follow(drag: D, event: PointerEvent, run: DragRun): void;
-  /** The release: the drag that stays in hand (a place putting a point down), or null. */
   settle(drag: D, event: PointerEvent, run: DragRun): Drag | null;
-  /** A press that lands while this drag is in flight: true when the drag took it. */
   hold?(drag: D, point: Point): boolean;
-  /** Whether a shaft is being placed by clicks, so a key may end the place it is half of. */
   placing?(drag: D): boolean;
-  /** End the place this drag is half of, at the point it last put down. */
   finish?(drag: D, run: DragRun): void;
-  /** A press that starts something new: the click pair this drag held is over. */
   forgetClick?(drag: D): void;
-  /** A pointer the page took away: what the kind must undo of its own. */
   cancel?(drag: D, run: DragRun): void;
 }
 
@@ -289,72 +190,45 @@ interface DragKind<D extends Drag> {
 const REFUSED = new Set<number>();
 
 interface Press {
-  /** The Element whose words a double-click would edit, or null for bare canvas. */
   readonly id: string | null;
-  /** Where on the page the press landed. */
   readonly at: Point;
-  /** When, on the event's own clock. */
   readonly time: number;
   readonly shift: boolean;
   readonly bend?: Bend;
 }
 
 interface GestureHost {
-  /** The paper the pointer is captured on. */
   readonly board: HTMLElement;
-  /** The canvas: a press has to be inside it to be a press on the Scene. */
   readonly canvas: SVGSVGElement;
-  /** The docked Style note, which answers a second click of its own. */
   readonly menu: HTMLElement;
   /** The tool rail: the page's chrome, so a press on it is no press on the board (D5). */
   readonly rail: HTMLElement;
 
-  /** The Scene in hand: its Scene, selection, Bend point, writability and landing gate. */
   readonly hand: Hand;
   layout(): Layout;
-  /** The page supplies pointer coordinates, painted ink and glyph positions. */
   readonly page: Pick<Page, 'ink' | 'paint' | 'viewport' | 'wordsNearest' | 'wordsOffset'>;
 
   tool(): ToolId;
   setTool(tool: ToolId): void;
 
-  /** Open the field, or read and move its selection while it is open. */
   readonly typing: Pick<Typing, 'text' | 'typedOffset' | 'openWords' | 'openTextInput'>;
 
-  /** The note follows the selection, the view makes room for it, the page repaints. */
   refresh(): void;
-  /** Refresh the status bar after the held Space or pan drag changes. */
   showPanning(): void;
 }
 
-/**
- * What a drag's entry may ask of the machine it runs in: the host whose Scene,
- * page and selection it edits, and the click a caret drag pairs with.
- */
 interface DragRun {
   readonly host: GestureHost;
-  /** The press inside the words the next click may pair with, while it may. */
   wordPress(): Press | null;
-  /** The press that carried the pointer is no longer half of a double-click. */
   forgetWordPress(): void;
-  /** The gesture in hand is over: the machine forgets it before the Scene changes. */
   release(): void;
 }
 
-/** Only a pan drag grabs the cursor. A held Space alone still names the pan. */
 function showPanDrag(host: GestureHost, drag: Drag | null): void {
   host.board.classList.toggle('panning', drag !== null && DRAGS[drag.kind].panning === true);
   host.showPanning();
 }
 
-/**
- * The Element the end being dragged would attach to, or null when there is
- * none. Alt held skips attaching, and an end whose Snap switch is off attaches
- * to nothing at all, whatever the drag passes over. A two-point shaft never
- * takes the Element its other end is attached to: both ends of one straight
- * arrow cannot attach to the same one. A shaft with a bend between its ends
- * can, because that is a loop, and it comes back to the Element it left.
- */
 function attachTarget(
   host: GestureHost,
   id: string,
@@ -368,11 +242,6 @@ function attachTarget(
   return snapTarget(elements, point, { shaft, end, skipAttach: skipAttaching });
 }
 
-/**
- * The shaft these points draw: a stroke tool's own Element between the first
- * and the last, with every point between them inserted as a bend — no Snap and
- * no `corner` of its own, so it turns by the Element's `corners`.
- */
 function pathOf(
   host: GestureHost,
   tool: Exclude<ElementTool, 'text'>,
@@ -388,14 +257,6 @@ function pathOf(
   return path;
 }
 
-/**
- * What a place shows while the pointer is between points: every point it has
- * put down, and the segment reaching for the pointer. The last of them Snaps
- * the way a dragged end does, from the pointer as it is — the rounding is for
- * the point the Scene stores, never for the Element under it — and a pointer
- * still within the click's own slop of the last point reaches nowhere yet, so
- * it Snaps to nothing.
- */
 function placePreview(
   host: GestureHost,
   drag: Extract<Drag, { kind: 'draw' }>,
@@ -416,12 +277,6 @@ function placePreview(
   };
 }
 
-/**
- * A stroke tool clicked rather than dragged starts a place: its first point is
- * the click, and the shaft waits in hand for the next one. Nothing of the
- * place is in the Scene yet — the preview is what the page draws until the
- * place is finished, and a place with fewer than two points never lands.
- */
 function startPlacing(
   host: GestureHost,
   drag: Extract<Drag, { kind: 'draw' }>,
@@ -438,10 +293,6 @@ function startPlacing(
     placing: {
       points: [point],
       release: at,
-      // The click that started the place is half of a double-click like any
-      // other: two clicks on that first point end the place, one point and all.
-      // Its modifiers are the press's, not the release's: Shift let go before
-      // the button came up was still held when the press landed.
       click: {
         id: null,
         at: host.page.viewport.screenPoint(event),
@@ -455,15 +306,6 @@ function startPlacing(
   return placing;
 }
 
-/**
- * The release settles a draw: a gesture keeps the box or stroke it swept, a
- * plain click draws the default box, and a click with a stroke tool draws
- * nothing, because a stroke with no length cannot be seen. The tool then goes
- * back to Select, so one tool draws one Element.
- *
- * What the new end attaches to is read from the release — where the pointer is
- * and whether Alt is held then — not from the last move.
- */
 function finishDrawing(
   host: GestureHost,
   drag: Extract<Drag, { kind: 'draw' }>,
@@ -471,10 +313,6 @@ function finishDrawing(
   event: PointerEvent,
 ): Drag | null {
   if (isClick(drag.from, at) && drawsStroke(drag.tool)) {
-    // A stroke tool clicked rather than dragged places the shaft's first point:
-    // the shaft stays in hand between presses until a double-click, Enter or
-    // Escape ends it, so one gesture can put down as many points as a person
-    // needs.
     return startPlacing(host, drag, at, event);
   }
   const placed = isClick(drag.from, at)
@@ -499,13 +337,6 @@ function finishDrawing(
   return null;
 }
 
-/**
- * One release of a place: its click puts a point down where the pointer came
- * up, unless that click is the second half of a double-click on the place the
- * first half put down — that pair ends the place instead, so the pointer alone
- * can finish a shaft. A release that dragged puts its point down too, so a
- * segment can be pulled out rather than clicked.
- */
 function placePoint(
   run: DragRun,
   drag: Extract<Drag, { kind: 'draw' }>,
@@ -538,13 +369,6 @@ function placePoint(
   return drag;
 }
 
-/**
- * End the place in hand at the last point it put down: the preview segment goes
- * with it, and a place of fewer than two distinct points is not a shaft, so a
- * click that started one and stopped there leaves the Scene as it was. The
- * shaft lands as one step, selected as a drawn one is, and the tool goes back
- * to Select, so one tool draws one Element.
- */
 function finishPlace(
   run: DragRun,
   drag: Extract<Drag, { kind: 'draw' }>,
@@ -570,18 +394,6 @@ function finishPlace(
   host.hand.land(added(host.hand.scene, element));
 }
 
-/**
- * Where an end being dragged goes, from one pointer sample: the pointer itself
- * picks the Element a free end attaches to, so a drop inside a box attaches
- * even when the hand grabbed the handle off its centre, and the grab offset
- * carries only the endpoint. The preview and the release both come through
- * here, so the line that is shown is the line that is saved.
- *
- * A Snapped end keeps the target it already has, whatever the pointer is over:
- * it slides along that target's outline, and no drop frees it or moves it to
- * another Element. Alt skips attaching for a free end and changes nothing for
- * one that is already Snapped.
- */
 function resolveEnd(
   host: GestureHost,
   drag: Extract<Drag, { kind: 'end' }>,
@@ -605,15 +417,6 @@ function resolveEnd(
   };
 }
 
-/**
- * A released end handle settles where the release put it: on a Snapped end's
- * own target, slid to the outline point nearest the release, or attached to the
- * Element under that pointer for a free end, or free when Alt is held at the
- * release. What settles it is whether the handle moved during the gesture, not
- * whether the release landed elsewhere: a drag that comes back to its start is
- * still a drag, while a press and release in one place is a click on the handle
- * and changes nothing.
- */
 function settleEnd(
   host: GestureHost,
   drag: Extract<Drag, { kind: 'end' }>,
@@ -622,8 +425,6 @@ function settleEnd(
 ): null {
   const element = host.hand.scene.elements.find((candidate) => candidate.id === drag.id);
   if (!drag.moved || element === undefined || !isShaft(element)) {
-    // The gesture painted a preview and maybe a highlight; a Scene it did not
-    // change must not leave either of them on the page.
     host.refresh();
     return null;
   }
@@ -632,11 +433,6 @@ function settleEnd(
   return null;
 }
 
-/**
- * The Element a bend drag is editing: the Scene's own, or — when the press
- * pulled the point out of a dot — that Element with the new point in place
- * where the dot stood.
- */
 function bendBase(
   host: GestureHost,
   drag: Extract<Drag, { kind: 'bend' }>,
@@ -648,14 +444,6 @@ function bendBase(
   return drag.inserted ? withInsertedBend(element, drag.index, drag.origin) : element;
 }
 
-/**
- * A released bend handle settles where the release put it, and only that
- * point: its corner, every other bend and both ends — Snaps included — stay
- * the Scene's. A press that did not move is a click on the handle and changes
- * nothing, while a drag that comes back to its start is still one step. Both
- * pick the point they held, unless the press pulled it out of a dot — that one
- * is the ink's — or held Shift, which is about the selection and never a pick.
- */
 function settleBend(
   host: GestureHost,
   drag: Extract<Drag, { kind: 'bend' }>,
@@ -674,27 +462,16 @@ function settleBend(
   return null;
 }
 
-/**
- * A released Label settles one step, and only the place: the words were the
- * gesture's to move, and the ends the shaft was drawn by are not. A press that
- * carried nothing leaves the Scene as it was, and records no step.
- */
 function settleLabel(host: GestureHost, drag: Extract<Drag, { kind: 'label' }>): null {
   host.hand.land(labelled(host.hand.scene, drag.shown));
   return null;
 }
 
-/**
- * The Scene a swap-of-Elements gesture settles: what the page showed becomes the
- * Scene, as one step. The frame and the release both read one projection, so a
- * drag cannot show one thing and save another.
- */
 function settleShown(host: GestureHost, drag: ShownDrag): null {
   host.hand.land(settled(host.hand.scene, swapOf(drag)));
   return null;
 }
 
-/** A gesture that shows the Scene it holds: nothing of it is a preview yet. */
 function still(scene: Scene): Preview {
   return {
     settled: true,
@@ -705,16 +482,13 @@ function still(scene: Scene): Preview {
   };
 }
 
-/** One Element of the Scene swapped for what a drag shows in its place. */
 function swapped(scene: Scene, drag: ShownDrag): Preview {
   return { settled: false, elements: shownElements(scene.elements, drag), carried: null, sweep: null, snapTarget: null };
 }
 
-/** The page taken in the hand: the view follows the pointer, and no Scene changes. */
 const pan: DragKind<Extract<Drag, { kind: 'pan' }>> = {
   holdsScene: false,
   panning: true,
-  // A pan carries the page under the words rather than changing what it holds.
   preview: () => null,
   follow(drag, event, run) {
     const { host } = run;
@@ -724,7 +498,6 @@ const pan: DragKind<Extract<Drag, { kind: 'pan' }>> = {
       panX: drag.start.panX + (point.x - drag.fromScreen.x),
       panY: drag.start.panY + (point.y - drag.fromScreen.y),
     };
-    // The words follow the page they are drawn on, caret and all.
     host.page.paint();
   },
   settle(_drag, _event, run) {
@@ -737,7 +510,6 @@ const pan: DragKind<Extract<Drag, { kind: 'pan' }>> = {
   },
 };
 
-/** A press that carries Elements: the selection moves by the pointer's offset. */
 const move: DragKind<Extract<Drag, { kind: 'move' }>> = {
   holdsScene: true,
   preview(drag, scene) {
@@ -755,8 +527,6 @@ const move: DragKind<Extract<Drag, { kind: 'move' }>> = {
     const dx = point.x - drag.from.x;
     const dy = point.y - drag.from.y;
     if (dx === 0 && dy === 0 && drag.shown.size === 0) {
-      // A press that has not moved yet settles nothing: a mere click on an
-      // arrow must not free the ends it is attached by.
       return;
     }
     drag.by = { x: dx, y: dy };
@@ -775,7 +545,6 @@ const move: DragKind<Extract<Drag, { kind: 'move' }>> = {
   },
 };
 
-/** A handle held on an Element's outline: its box follows the pointer. */
 const resize: DragKind<Extract<Drag, { kind: 'resize' }>> = {
   holdsScene: true,
   preview: (drag, scene) => swapped(scene, drag),
@@ -797,7 +566,6 @@ const resize: DragKind<Extract<Drag, { kind: 'resize' }>> = {
   },
 };
 
-/** A drawing tool in hand: the press draws one preview Element until its release. */
 const draw: DragKind<Extract<Drag, { kind: 'draw' }>> = {
   holdsScene: true,
   preview(drag, scene) {
@@ -813,8 +581,6 @@ const draw: DragKind<Extract<Drag, { kind: 'draw' }>> = {
     const { host } = run;
     const point = host.page.viewport.scenePoint(event);
     if (drag.placing !== null) {
-      // Between presses the place follows the pointer: the segment reaches for
-      // it, and its end Snaps the way a dragged end does — Alt skips that.
       const { preview, target } = placePreview(
         host,
         drag,
@@ -859,9 +625,6 @@ const draw: DragKind<Extract<Drag, { kind: 'draw' }>> = {
     if (drag.placing === null) {
       return false;
     }
-    // With a shaft in hand the press carries the preview to where it lands: it
-    // puts no point down itself, so a click and a drag are told apart on the
-    // release, and two clicks on one place are the double-click that ends it.
     drag.from = point;
     drag.target = null;
     return true;
@@ -871,8 +634,6 @@ const draw: DragKind<Extract<Drag, { kind: 'draw' }>> = {
   },
   finish(drag, run) {
     if (drag.placing !== null) {
-      // The gesture is over before the Scene changes: a tool that goes back to
-      // Select must find no place in hand to end.
       run.release();
       finishPlace(run, drag, drag.placing);
     }
@@ -883,12 +644,10 @@ const draw: DragKind<Extract<Drag, { kind: 'draw' }>> = {
     }
   },
   cancel(_drag, run) {
-    // The preview drew under an id the Scene never took.
     run.host.hand.select([]);
   },
 };
 
-/** A shaft's end handle held: the end follows the pointer, Snapping as it goes. */
 const end: DragKind<Extract<Drag, { kind: 'end' }>> = {
   holdsScene: true,
   preview(drag, scene) {
@@ -901,8 +660,6 @@ const end: DragKind<Extract<Drag, { kind: 'end' }>> = {
     if (element === undefined || !isShaft(element)) {
       return;
     }
-    // A Snapped end is picked up where it draws, so dragging it a pixel moves
-    // it a pixel rather than jumping back to the point it was attached from.
     const { to, target } = resolveEnd(host, drag, point, event.altKey);
     drag.moved = drag.moved || point.x !== drag.from.x || point.y !== drag.from.y;
     drag.target = target;
@@ -914,7 +671,6 @@ const end: DragKind<Extract<Drag, { kind: 'end' }>> = {
   },
 };
 
-/** A bend handle held: the one point follows the pointer, and nothing else moves. */
 const bend: DragKind<Extract<Drag, { kind: 'bend' }>> = {
   holdsScene: true,
   preview: (drag, scene) => swapped(scene, drag),
@@ -925,9 +681,6 @@ const bend: DragKind<Extract<Drag, { kind: 'bend' }>> = {
     if (base === undefined) {
       return;
     }
-    // A bend never Snaps and never carries an end: it is the one point the
-    // pointer holds, rounded to whole pixels where the Scene rounds every
-    // number, and every other field of the Element stays the Scene's.
     drag.moved = drag.moved || point.x !== drag.from.x || point.y !== drag.from.y;
     drag.shown = withBend(base, drag.index, {
       x: drag.origin.x + point.x - drag.from.x,
@@ -940,28 +693,17 @@ const bend: DragKind<Extract<Drag, { kind: 'bend' }>> = {
   },
 };
 
-/** A Label taken off its shaft: its words follow the pointer by the hold taken. */
 const label: DragKind<Extract<Drag, { kind: 'label' }>> = {
   holdsScene: true,
   preview(drag, scene) {
-    // A Label the pointer has not carried stands where the Scene holds it.
     return drag.moved ? swapped(scene, drag) : still(scene);
   },
   follow(drag, event, run) {
     const { host } = run;
     const point = host.page.viewport.scenePoint(event);
-    // One threshold, and it is the click's own: a press that has not carried
-    // the pointer past the slop that separates a click from a drag has moved
-    // nothing, so it neither places the words nor costs the press its half of
-    // a double-click. A press that has is a drag, and pairs with nothing. The
-    // slop is measured from the press itself: a wheel zoom drops the press it
-    // would otherwise pair with, and that is no reason for the words to jump.
     if (withinSlop(drag.from, host.page.viewport.screenPoint(event))) {
       return;
     }
-    // The words follow the pointer by the hold they were taken by, so they do
-    // not jump to it. The place is the Scene's own, so what the frame shows
-    // is what the release saves.
     const anchor = { x: point.x - drag.grab.x, y: point.y - drag.grab.y };
     if (isShaft(drag.shown)) {
       drag.shown = {
@@ -977,7 +719,6 @@ const label: DragKind<Extract<Drag, { kind: 'label' }>> = {
   },
 };
 
-/** A Text tool's press: the field opens on the release, not on the press. */
 const text: DragKind<Extract<Drag, { kind: 'text' }>> = {
   holdsScene: false,
   preview: (_drag, scene) => still(scene),
@@ -988,29 +729,18 @@ const text: DragKind<Extract<Drag, { kind: 'text' }>> = {
   },
 };
 
-/** A press inside the words being typed: the press anchors a selection there. */
 const words: DragKind<Extract<Drag, { kind: 'words' }>> = {
   holdsScene: false,
-  // The caret, the selection and the preedit are the session's own preview.
   preview: () => null,
   follow(drag, event, run) {
     const { host } = run;
-    // A press that carries the pointer somewhere is a drag, not the first half
-    // of a double-click: the next click starts a new sequence, wherever it
-    // lands.
     const press = run.wordPress();
     if (press !== null && !withinSlop(press.at, host.page.viewport.screenPoint(event))) {
       run.forgetWordPress();
     }
-    // A drag inside the words takes the caret with it: the other end of the
-    // selection stays where the press put it, and the pointer may leave them.
     const offset = host.page.wordsNearest(host.page.viewport.scenePoint(event));
     if (offset !== null) {
       const to = host.typing.typedOffset(offset);
-      // A gesture that selected something is a drag, however little the
-      // pointer moved: two pixels across a glyph boundary is a letter taken,
-      // and the click that follows it starts a new sequence instead of
-      // taking the word around it.
       if (to !== drag.from) {
         run.forgetWordPress();
       }
@@ -1018,13 +748,10 @@ const words: DragKind<Extract<Drag, { kind: 'words' }>> = {
     }
   },
   settle() {
-    // The selection the drag made is the field's already: the release settles
-    // nothing and the words stay open.
     return null;
   },
 };
 
-/** A press on bare paper: the box swept selects what it covers on its release. */
 const box: DragKind<Extract<Drag, { kind: 'box' }>> = {
   holdsScene: false,
   sweeping: true,
@@ -1047,7 +774,6 @@ const box: DragKind<Extract<Drag, { kind: 'box' }>> = {
   },
 };
 
-/** Every gesture kind's entry, by the kind of drag it owns. */
 const DRAGS: { readonly [K in Drag['kind']]: DragKind<Extract<Drag, { kind: K }>> } = {
   pan,
   move,
@@ -1061,26 +787,20 @@ const DRAGS: { readonly [K in Drag['kind']]: DragKind<Extract<Drag, { kind: K }>
   box,
 };
 
-/** The entry of the drag in flight: the one place its kind is read. */
 function entryOf<D extends Drag>(drag: D): DragKind<D> {
   return DRAGS[drag.kind] as DragKind<D>;
 }
 
 export class Gestures {
   readonly #host: GestureHost;
-  /** What a kind's entry may ask of this machine: the host, and the caret press. */
   readonly #run: DragRun;
   #drag: Drag | null = null;
-  /** The pointer the board holds, while a gesture holds it: the one thing an exit must let go. */
   #captured: number | null = null;
-  /** The press in flight with the Select tool, while it is still a click. */
   #press: Press | null = null;
-  /** The click before it: the first half of a double-click, until something else happens. */
   #lastClick: Press | null = null;
   #wordsClick: Press | null = null;
   #cancelledClick = false;
   #spaceDown = false;
-  /** The Shaft a page mark names, which is what makes the mark a bend point's. */
   #shaft: ShaftOf = (id) => this.#host.hand.shaft(id);
 
   constructor(host: GestureHost) {
@@ -1097,18 +817,15 @@ export class Gestures {
     };
   }
 
-  /** The gesture in flight, or null: what the page draws its preview from. */
   get drag(): Drag | null {
     return this.#drag;
   }
 
-  /** Whether the gesture in flight is one that changes the Scene. */
   holdsScene(): boolean {
     const drag = this.#drag;
     return drag !== null && entryOf(drag).holdsScene;
   }
 
-  /** Whether a shaft is being placed by clicks, so a key may end the place it is half of. */
   #placing(): boolean {
     const drag = this.#drag;
     return drag !== null && entryOf(drag).placing?.(drag) === true;
@@ -1119,7 +836,6 @@ export class Gestures {
     return drag !== null && entryOf(drag).sweeping === true;
   }
 
-  /** The exit-table adapter for the gesture in flight. */
   readonly exit: ExitHolders['gesture'] = {
     finishOrCancelEdits: () => {
       if (this.finishPlacing()) {
@@ -1147,18 +863,15 @@ export class Gestures {
     },
   };
 
-  /** The Scene and the overlay marks the gesture in flight shows, or null with none. */
   preview(): Preview | null {
     const drag = this.#drag;
     return drag === null ? null : entryOf(drag).preview(drag, this.#host.hand.scene);
   }
 
-  /** Whether a Space press is holding the page in the hand, so the pencil stands down. */
   get spaceDown(): boolean {
     return this.#spaceDown;
   }
 
-  /** A held Space names the pan even before the pointer starts carrying the page. */
   get panning(): boolean {
     const drag = this.#drag;
     return this.#spaceDown || (drag !== null && entryOf(drag).panning === true);
@@ -1174,12 +887,10 @@ export class Gestures {
     }
   }
 
-  /** The words are closed, so the press that selected a word in them pairs with nothing. */
   forgetWordClick(): void {
     this.#wordsClick = null;
   }
 
-  /** A Space press: the page is held in the hand, and the pencil stands down. */
   holdSpace(): void {
     if (this.#spaceDown) {
       return;
@@ -1225,10 +936,6 @@ export class Gestures {
       this.#cancel();
       return;
     }
-    // A press that started no drag still took the pointer — a read-only page
-    // selects and moves nothing — and no pointer of this gesture comes up here
-    // either. The capture goes with the press, or the page keeps a pointer for a
-    // click nobody will make.
     this.#releasePointer();
     this.#press = null;
   }
@@ -1244,8 +951,6 @@ export class Gestures {
   }
 
   anyPress = (event: PointerEvent): void => {
-    // A press the note answered itself never reaches here, so anything that does
-    // is a new gesture: no click is owed to the press that opened the words.
     this.#cancelledClick = false;
     const text = this.#host.typing.text();
     // Any button, not the left one only: a middle or a right press takes the
@@ -1282,10 +987,6 @@ export class Gestures {
   };
 
   down = (event: PointerEvent): void => {
-    // Only a press the board takes settles on its release; a press it refuses is
-    // no half of a gesture, and its release must not act as one. This press
-    // answers for its own pointer alone: another pointer's refusal is not this
-    // press's to keep.
     REFUSED.delete(event.pointerId);
     const { page } = this.#host;
     const { viewport } = page;
@@ -1312,8 +1013,6 @@ export class Gestures {
     }
     const text = this.#host.typing.text();
     if (text !== null && event.button === 0) {
-      // A press inside the words being typed moves their caret: it is the
-      // words', not the canvas's, and the page keeps the focus in the field.
       const offset = page.wordsOffset(viewport.scenePoint(event));
       if (offset !== null) {
         event.preventDefault();
@@ -1323,9 +1022,6 @@ export class Gestures {
         this.#pressWords(event, text, offset);
         return;
       }
-      // Any other click takes the focus off the words and commits them, and
-      // goes no further: it is not also a click on the canvas. A middle press is
-      // a pan, which leaves the words open where they are.
       this.#forgetPress();
       REFUSED.add(event.pointerId);
       text.finish();
@@ -1334,14 +1030,11 @@ export class Gestures {
     this.#capture(event);
     const target = event.target as Element | null;
     if (this.#spaceDown || event.button === 1) {
-      // A pan is not a point of a shaft in hand: the place ends at its last
-      // point, and the page is taken in the hand after it.
       this.finishPlacing();
       // A pan moves the page, not the person: the default press would take the
       // focus off the words being typed, and the blur it causes would commit
       // them. Nothing of a pan is the browser's to do.
       event.preventDefault();
-      // A pan is not a click: the next press starts a fresh sequence.
       this.#press = null;
       this.#lastClick = null;
       this.#drag = {
@@ -1352,14 +1045,9 @@ export class Gestures {
       showPanDrag(this.#host, this.#drag);
       return;
     }
-    // A press that is not a pan lets go of the point the press before it picked:
-    // the point belongs to one press, and only a pan keeps it in the hand.
     this.#host.hand.pickBend(null);
     const place = this.#drag;
     if (place !== null && entryOf(place).hold?.(place, viewport.scenePoint(event)) === true) {
-      // With a shaft in hand the press carries the preview to where it lands: it
-      // puts no point down itself, so a click and a drag are told apart on the
-      // release, and two clicks on one place are the double-click that ends it.
       return;
     }
     const tool = this.#host.tool();
@@ -1368,21 +1056,13 @@ export class Gestures {
       this.#startDrawing(tool, viewport.scenePoint(event), event.shiftKey);
       return;
     }
-    // A read-only page still selects, sweeps and pans; it just cannot change
-    // the Scene, so a press never starts a drag that would.
     const editing = this.#host.hand.writable;
     const handle = editing ? (target?.closest('[data-handle]') ?? null) : null;
     if (handle !== null) {
       this.#press = null;
-      // A bend handle is on the Shaft itself, so the press is asked about the
-      // bend before any Element is looked up: only an end or a resize handle
-      // needs the Element its `data-element` names.
       const pressed = bendFromHandle(handle, this.#shaft);
       if (pressed !== null) {
         const stored = pressed.shaft.points[pressed.bend.index]!;
-        // A bend handle is a mark on the shaft, and a press on it is a click
-        // there: two of them on one handle are a double-click that takes the
-        // point, and a single one is each of the two clicks it is half of.
         this.#press = {
           id: pressed.bend.id,
           at: viewport.screenPoint(event),
@@ -1440,10 +1120,6 @@ export class Gestures {
 
     const point = viewport.scenePoint(event);
     const reach = PICK_TOLERANCE / viewport.view.zoom;
-    // One picker, in layer order: a higher Element's ink answers first, and a
-    // shaft's Label answers before the shaft it is written about. The boxes are
-    // the ones the page painted for the Scene it holds, so no Element is drawn
-    // to find out.
     const pick = pickAt(
       this.#host.hand.scene.elements,
       point,
@@ -1451,10 +1127,6 @@ export class Gestures {
       this.#host.layout(),
       (element) => page.ink(element),
     );
-    // A double-click opens the words under its *first* click: selecting what it
-    // landed on can dock the note and pan the view, so what the second click
-    // sees is not what the person aimed at. The press is recorded before any of
-    // that, with a shaft's Label ink counting as words a person can click.
     this.#press = {
       id: pick?.element.id ?? null,
       at: viewport.screenPoint(event),
@@ -1474,10 +1146,6 @@ export class Gestures {
     if (editing) {
       const label = pick.label;
       if (label !== null && isShaft(pick.element)) {
-        // The words are taken by the hold the press took, and placed from it:
-        // a press on them never moves the shaft they are written about. The ink
-        // itself is what the place on the shaft is read back from, so a bent
-        // shaft's words stay on the bend the drawing put them on.
         const path = drawnGeometry(
           pick.element,
           elementsById(this.#host.hand.scene.elements),
@@ -1495,9 +1163,6 @@ export class Gestures {
           shown: pick.element,
         };
       } else {
-        // A move carries what follows nothing: a free end, a bend, and the box
-        // an Element sits on. A Snapped end stays on its target's outline, so a
-        // two-point shaft Snapped at both ends moves nothing at all.
         const origins = new Map(
           this.#selectedElements().map((element) => [element.id, element]),
         );
@@ -1508,15 +1173,9 @@ export class Gestures {
   };
 
   move = (event: PointerEvent): void => {
-    // A refused pointer's move is no part of a gesture: it is its own refusal,
-    // and a pointer carrying a drag at the same time keeps it. Carrying it here
-    // would end that pointer's click pairing and pull its drag with this one.
     if (REFUSED.has(event.pointerId)) {
       return;
     }
-    // A press that carries the pointer somewhere is a drag: whatever it started
-    // on, it is not the first half of a double-click any more, and neither is the
-    // click before it — a drag between two clicks is not a double-click.
     const press = this.#press;
     if (press !== null && !this.#near(press, event)) {
       this.#press = null;
@@ -1531,16 +1190,9 @@ export class Gestures {
 
   up = (event: PointerEvent): void => {
     const drag = this.#drag;
-    // A release without the press that started a gesture settles nothing: the
-    // press was refused before it began, so it puts no point down and finishes no
-    // place. It is the refused pointer's own release, and no other: a pointer
-    // carrying a gesture at the same time keeps its capture, and its release is
-    // still the one that settles it.
     if (REFUSED.delete(event.pointerId)) {
       return;
     }
-    // The pointer comes up for this gesture or for one already ended: either way
-    // it is the browser's again.
     this.#releasePointer();
     // Chromium pastes the primary selection when the middle button comes up, into
     // whatever holds the focus — the words being typed included. A middle release
@@ -1552,9 +1204,6 @@ export class Gestures {
       return;
     }
 
-    // A press that did not move is a click. Two of them in a row are a
-    // double-click, and it opens the words the *first* one found: between the
-    // two the note may have made room and carried the view away with it.
     const click = this.#press;
     this.#press = null;
     if (click !== null) {
@@ -1562,9 +1211,6 @@ export class Gestures {
       this.#lastClick = click;
       if (first !== null && isDoubleClick(first, click)) {
         this.#lastClick = null;
-        // A press that took a bend handle asked for that point, not for the
-        // words the handle stands on: the pair removes the point or settles
-        // nothing, and never opens a Label.
         const bend = first.bend;
         const opening =
           bend !== undefined || first.id === null
@@ -1586,19 +1232,10 @@ export class Gestures {
       }
     }
 
-    // The gesture is over before it settles: what the page shows while a kind
-    // settles is the Scene it is about to change, never the preview it drew.
     this.#drag = null;
     this.#drag = entryOf(drag).settle(drag, event, this.#run);
   };
 
-  /**
-   * A press on the docked note. The note is there only because the first click of
-   * a double-click selected something, and docking it can put it right where the
-   * second click lands. The words that open are still the ones the first click
-   * found, and the press makes no pick of its own: cancelling it takes the
-   * compatibility click with it.
-   */
   menuPress = (event: PointerEvent): void => {
     const first = this.#lastClick;
     if (first === null || event.button !== 0) {
@@ -1633,11 +1270,6 @@ export class Gestures {
     this.#host.typing.openWords(opening);
   };
 
-  /**
-   * The click the press that opened the words owes the note: run nothing. Any
-   * other click is the note's, because a press of its own reaches the document
-   * first and clears the debt.
-   */
   menuClickPress = (event: MouseEvent): void => {
     if (!this.#cancelledClick) {
       return;
@@ -1653,13 +1285,6 @@ export class Gestures {
     event.stopPropagation();
   };
 
-  /**
-   * A press on a segment's dot pulls a new bend point out of the shaft: the
-   * point starts where the dot stood, and the pointer carries it from there as
-   * it carries a bend handle. The dot stands on the ink, so the press is also a
-   * click on the shaft there — it keeps the press a double-click reads, and a
-   * press that carries nothing inserts nothing.
-   */
   #pullBend(target: EventTarget | null, event: PointerEvent): boolean {
     const { viewport } = this.#host.page;
     const pressed = bendFromDot(target, this.#shaft);
@@ -1692,11 +1317,6 @@ export class Gestures {
     return true;
   }
 
-  /**
-   * A press on an Element: it becomes the selection, or Shift adds it to the
-   * selection or takes it back out. A press on what is already selected keeps
-   * the selection the gesture will carry.
-   */
   #selectForPress(id: string, shift: boolean): void {
     const selected = this.#host.hand.selected;
     if (shift) {
@@ -1708,10 +1328,6 @@ export class Gestures {
     }
   }
 
-  /**
-   * A drawing tool is in hand: the press starts a preview Element, and every
-   * move reshapes it until the release settles it into the Scene.
-   */
   #startDrawing(tool: ElementTool, point: Point, shift: boolean): void {
     if (tool === 'text') {
       // Opened on the release, not the press: the press's own default action
@@ -1734,13 +1350,6 @@ export class Gestures {
     this.#host.page.paint();
   }
 
-  /**
-   * End the place in hand at the last point it put down: the preview segment goes
-   * with it, and a place of fewer than two distinct points is not a shaft, so a
-   * click that started one and stopped there leaves the Scene as it was. The
-   * shaft lands as one step, selected as a drawn one is, and the tool goes back
-   * to Select, so one tool draws one Element.
-   */
   finishPlacing(): boolean {
     const drag = this.#drag;
     if (drag === null || !this.#placing()) {
@@ -1750,11 +1359,6 @@ export class Gestures {
     return true;
   }
 
-  /**
-   * A press inside the words being typed. One press puts the caret at the glyph
-   * under the pointer; a second one in the same place selects the word there;
-   * and dragging the pointer carries the other end of the selection with it.
-   */
   #pressWords(event: PointerEvent, text: Pick<TextSession, 'select' | 'state'>, offset: number): void {
     const press: Press = {
       id: null,
@@ -1763,8 +1367,6 @@ export class Gestures {
       shift: event.shiftKey,
     };
     const previous = this.#wordsClick;
-    // Shift makes a press the extension of a selection, so it is never half of
-    // a double-click: no sequence is owed to it, and none survives it.
     this.#wordsClick = press.shift ? null : press;
     const at = this.#host.typing.typedOffset(offset);
     if (previous !== null && isDoubleClick(previous, press)) {
@@ -1774,20 +1376,16 @@ export class Gestures {
       return;
     }
     const state = text.state();
-    // Shift keeps the end of the selection that is not the caret: a press adds
-    // to the words already chosen instead of throwing them away.
     const from = event.shiftKey ? (state.caret === state.end ? state.start : state.end) : at;
     text.select(from, at);
     this.#drag = { kind: 'words', from };
   }
 
-  /** The Elements the selection holds, in the Scene's order. */
   #selectedElements(): SceneElement[] {
     const selected = new Set(this.#host.hand.selected);
     return this.#host.hand.scene.elements.filter((element) => selected.has(element.id));
   }
 
-  /** Whether a pointer move is still within the press that started it. */
   #near(press: Press, event: Pointer): boolean {
     return withinSlop(press.at, this.#host.page.viewport.screenPoint(event));
   }
@@ -1803,7 +1401,6 @@ export class Gestures {
       this.#host.board.setPointerCapture(event.pointerId);
       this.#captured = event.pointerId;
     } catch {
-      // Nothing to take: the gesture runs on the events the board still gets.
     }
   }
 
@@ -1824,11 +1421,9 @@ export class Gestures {
         this.#host.board.releasePointerCapture(id);
       }
     } catch {
-      // The pointer was already the browser's: no capture left to let go of.
     }
   }
 
-  /** The presses a gesture leaves behind, when a new one starts in their place. */
   #forgetPress(): void {
     this.#press = null;
     this.#lastClick = null;
