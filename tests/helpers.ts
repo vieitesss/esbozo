@@ -929,9 +929,10 @@ export const LONG_SCENE = {
 export const LONG_1366: View = { zoom: 0.1, panX: -71, panY: -70 };
 
 /**
- * Three boxes on one row, the two outer ones under where the note rests. The
- * first click lands on `far`, its selection opens the note and the view pans
- * clear, which puts `other` where the pointer is for the second click.
+ * Three boxes on one row, the two on the right reaching under where the note
+ * rests. The click lands on `far`, clear of the note but inside the box whose
+ * right end is not: the note opens over that box, the view pans clear of it, and
+ * the pan puts `other` where the pointer is for the second click.
  */
 export const SHIFTED_SCENE = {
   version: 1,
@@ -939,13 +940,13 @@ export const SHIFTED_SCENE = {
   defaults: { roughness: 1 },
   elements: [
     { id: 'near', type: 'rectangle', x: 40, y: 40, width: 80, height: 60 },
-    { id: 'far', type: 'rectangle', x: 700, y: 40, width: 120, height: 80 },
-    { id: 'other', type: 'rectangle', x: 820, y: 40, width: 90, height: 80 },
+    { id: 'far', type: 'rectangle', x: 820, y: 40, width: 120, height: 80 },
+    { id: 'other', type: 'rectangle', x: 880, y: 40, width: 90, height: 80 },
   ],
 };
 
 /** The view `SHIFTED_SCENE` lands in, worked out the same way as `VIEW`. */
-export const SHIFTED: View = { zoom: 1, panX: 165, panY: 320 };
+export const SHIFTED: View = { zoom: 1, panX: 135, panY: 320 };
 
 /**
  * An unlabelled vertical arrow that the note rests over. Its selection box has

@@ -384,10 +384,11 @@ describe('labels edit', () => {
     const ui = { app, browser, screen };
     await openEditor(ui, { A: { 'shifted.json': SHIFTED_SOURCE } }, 'shifted.json');
 
-    // `far` sits under the Style note: the first click selects it and the view
-    // pans clear, which slides `other` under the pointer for the second click.
-    // The words that open still belong to what the first click found.
-    await doubleClickScene(ui, { x: 778, y: 80 }, SHIFTED);
+    // `far` reaches under the Style note at the right: the first press selects
+    // it and opens the note over its far end, and the pan that clears the box
+    // slides `other` under the pointer for the second press. The words that open
+    // still belong to what the first click found.
+    await doubleClickScene(ui, { x: 860, y: 80 }, SHIFTED);
     const label = screen.getByRole('textbox', { name: 'Label' });
     await label.pressSequentially('far away');
     await label.press('Escape');
