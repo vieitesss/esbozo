@@ -69,6 +69,14 @@ Where it rests sets whether it lies or stands. Moving it never changes the
 Scene.
 _Avoid_: toolbar, dock
 
+**Style note**:
+The hand-drawn note that shows and changes the selected Elements' style,
+their order and how they line up. A person drags it anywhere in the editor by
+its tape, its title or the paper between its rows; it rests there again on
+the next visit. Moving it never changes the Scene, and the view moves so the
+note never covers the selection.
+_Avoid_: style menu, inspector, properties panel, sidebar
+
 ## Distribution
 
 **Release**:

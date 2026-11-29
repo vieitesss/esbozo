@@ -203,7 +203,7 @@ describe('labels draw', () => {
     expect(saved.elements[1]?.label).toBe('on the line');
   });
 
-  test("an arrow's Label takes Align and Size from the Style menu, and lines up as it is told", async ({
+  test("an arrow's Label takes Align and Size from the Style note, and lines up as it is told", async ({
     app,
     browser,
     screen,
