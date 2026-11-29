@@ -58,6 +58,8 @@ export interface ActionHost {
   resetZoom(): void;
   /** Put the rail at the middle of one of the editor's four edges. */
   placeRailAtEdge(side: RailSide): void;
+  /** Put the Style note back at its right edge, and forget the place it was left at. */
+  resetNotePlace(): void;
   openFolder(): void;
 }
 
@@ -381,6 +383,17 @@ const OTHER_ACTIONS: readonly ActionSpec[] = [
   railEdge('bottom'),
   railEdge('left'),
   railEdge('right'),
+  {
+    // The note floats like the Rail, and the one place a person may want back by
+    // name is the right edge it has always rested at.
+    id: 'note-right-edge',
+    name: 'Style note: right edge',
+    group: 'View',
+    bindings: [],
+    minSelected: 0,
+    reason: always,
+    run: (host) => host.resetNotePlace(),
+  },
   {
     id: 'roughness',
     name: 'Default roughness',

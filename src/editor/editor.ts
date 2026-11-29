@@ -35,6 +35,8 @@ import type { View } from './geometry.js';
 import { Hand } from './hand.js';
 import { mountRail } from './rail.js';
 import type { MountedRail } from './rail.js';
+import { mountNoteDrag } from './note-drag.js';
+import type { MountedNoteDrag } from './note-drag.js';
 import { SHELL } from './shell.js';
 import { isShaft, snapOn } from './snap.js';
 import type { End } from './snap.js';
@@ -108,6 +110,8 @@ class EsbozoEditorElement extends HTMLElement {
   #canvas!: SVGSVGElement;
   /** The tool rail: its state, floating placement and pointer handling. */
   #rail!: MountedRail;
+  /** The Style note's drag: the pointer that carries it and the place it rests at. */
+  #noteDrag!: MountedNoteDrag;
   /** The words being typed: the field, the Element it grows and the step to its glyphs. */
   #typing!: Typing;
   #note!: HTMLElement;
@@ -162,6 +166,7 @@ class EsbozoEditorElement extends HTMLElement {
     zoomToFit: () => this.#zoomToFit(),
     resetZoom: () => this.#resetZoom(),
     placeRailAtEdge: (side) => this.#rail.placeAtEdge(side),
+    resetNotePlace: () => this.#noteDrag.reset(),
     openFolder: () => void (this.#connection.served ? this.#showNote() : this.#connection.pick()),
   };
 
@@ -220,6 +225,15 @@ class EsbozoEditorElement extends HTMLElement {
     this.#modeLabel = this.querySelector('.mode')!;
     this.#savedLabel = this.querySelector('.saved')!;
     this.#menu = this.querySelector('.style-note')!;
+    this.#noteDrag = mountNoteDrag({
+      note: this.#menu,
+      editorSize: () => this.#page.viewport.size(),
+      screenPoint: (event) => this.#page.viewport.screenPoint(event),
+      // A drop lands the note somewhere new, so the view has to make room for the
+      // selection it may now sit on. The refresh runs outside the drag: the note is
+      // the page's chrome, and the Scene is untouched.
+      onDrop: () => this.#refresh(),
+    });
     this.#roughButton = this.querySelector('[data-act="roughness"]')!;
     // The three notes are one stack: the palette asks for every action by name,
     // the sheet names the keys, and the Scenes note lists the folder. Whichever
@@ -374,6 +388,10 @@ class EsbozoEditorElement extends HTMLElement {
         endDrag: () => this.#rail.endDrag(),
         forget: () => this.#rail.forget(),
       },
+      noteDrag: {
+        callOff: () => this.#noteDrag.escape(),
+        endDrag: () => this.#noteDrag.endDrag(),
+      },
       typing: {
         discard: () => this.#typing.end(),
       },
@@ -451,6 +469,7 @@ class EsbozoEditorElement extends HTMLElement {
     this.#board.addEventListener('wheel', this.#onWheel, { passive: false });
     this.#canvas.addEventListener('contextmenu', this.#onContextMenu);
     this.#rail.listen();
+    this.#noteDrag.listen();
     this.querySelector('.status')!.addEventListener('click', this.#onStatusClick);
     document.addEventListener('copy', this.#onCopy);
     document.addEventListener('cut', this.#onCut);
@@ -494,6 +513,7 @@ class EsbozoEditorElement extends HTMLElement {
     this.#notes.unlisten();
     document.removeEventListener('visibilitychange', this.#onInterrupt);
     this.#rail.unlisten();
+    this.#noteDrag.unlisten();
     this.#menu.removeEventListener('click', this.#onMenuClick);
     this.#menu.removeEventListener('click', this.#gestures.menuClickPress, true);
     this.#menu.removeEventListener('pointerdown', this.#gestures.menuPress);
@@ -919,6 +939,11 @@ class EsbozoEditorElement extends HTMLElement {
       this.#menuFor = signature;
       this.#menu.innerHTML = styleNote(selected);
     }
+    // The note stays where the person left it, inside the box it now has: its
+    // rows changed with the selection, so the place is worked out again from the
+    // corner the page keeps. It runs before the view makes room for the note, so
+    // no frame shows the selection covered by a note that has not moved yet.
+    this.#noteDrag.place();
   }
 
   // ----------------------------------------------------------------- keyboard
@@ -1048,7 +1073,9 @@ class EsbozoEditorElement extends HTMLElement {
 
   #onResize = (): void => {
     this.#rail.resize();
-    // The window changed, so the room the note leaves has too.
+    // The window changed, so the room the note leaves has too. The refresh places
+    // the note again from the place the page keeps, inside the box it now has, and
+    // then makes the view clear it.
     this.#refresh();
   };
 

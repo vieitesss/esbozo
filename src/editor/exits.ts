@@ -4,7 +4,7 @@
  *
  * Rows are exits (`forget`, `sceneSwitch`, `disconnect`, `readOnly`,
  * `interrupt`, `focusOut`, `escape`, `pointerCancel`). Columns are the held
- * things (`notes`, `rail`, `typing`, `gesture`, `spacePan`, `bend`,
+ * things (`notes`, `noteDrag`, `rail`, `typing`, `gesture`, `spacePan`, `bend`,
  * `selection`, `tool`). Each cell names what that column does on that exit.
  *
  * `editor.ts` reports which exit happened; the table owns the choices.
@@ -22,6 +22,7 @@ export type Exit =
   | 'pointerCancel';
 
 type NotesAction = 'keep' | 'shutTop' | 'clearPoint' | 'clearAll';
+type NoteDragAction = 'keep' | 'callOff' | 'endDrag';
 type RailAction = 'keep' | 'callOff' | 'endDrag' | 'forget';
 type TypingAction = 'keep' | 'discard';
 type GestureAction =
@@ -39,6 +40,7 @@ type ToolAction = 'keep' | 'disarm';
 /** One row of the exit table: what every held thing does on this exit. */
 interface ExitRow {
   readonly notes: NotesAction;
+  readonly noteDrag: NoteDragAction;
   readonly rail: RailAction;
   readonly typing: TypingAction;
   readonly gesture: GestureAction;
@@ -61,6 +63,7 @@ interface ExitRow {
 const EXIT_TABLE: Readonly<Record<Exit, ExitRow>> = {
   forget: {
     notes: 'clearAll',
+    noteDrag: 'endDrag',
     rail: 'forget',
     typing: 'discard',
     gesture: 'drop',
@@ -71,6 +74,7 @@ const EXIT_TABLE: Readonly<Record<Exit, ExitRow>> = {
   },
   sceneSwitch: {
     notes: 'clearPoint',
+    noteDrag: 'keep',
     rail: 'keep',
     typing: 'discard',
     gesture: 'cancelEdits',
@@ -81,6 +85,7 @@ const EXIT_TABLE: Readonly<Record<Exit, ExitRow>> = {
   },
   disconnect: {
     notes: 'clearPoint',
+    noteDrag: 'endDrag',
     rail: 'endDrag',
     typing: 'discard',
     gesture: 'release',
@@ -91,6 +96,7 @@ const EXIT_TABLE: Readonly<Record<Exit, ExitRow>> = {
   },
   readOnly: {
     notes: 'clearPoint',
+    noteDrag: 'keep',
     rail: 'keep',
     typing: 'discard',
     gesture: 'cancelEdits',
@@ -101,6 +107,7 @@ const EXIT_TABLE: Readonly<Record<Exit, ExitRow>> = {
   },
   interrupt: {
     notes: 'keep',
+    noteDrag: 'callOff',
     rail: 'callOff',
     typing: 'keep',
     gesture: 'release',
@@ -111,6 +118,7 @@ const EXIT_TABLE: Readonly<Record<Exit, ExitRow>> = {
   },
   focusOut: {
     notes: 'keep',
+    noteDrag: 'keep',
     rail: 'keep',
     typing: 'keep',
     gesture: 'keep',
@@ -121,6 +129,7 @@ const EXIT_TABLE: Readonly<Record<Exit, ExitRow>> = {
   },
   escape: {
     notes: 'shutTop',
+    noteDrag: 'callOff',
     rail: 'callOff',
     typing: 'keep',
     gesture: 'finishOrCancelEdits',
@@ -132,6 +141,7 @@ const EXIT_TABLE: Readonly<Record<Exit, ExitRow>> = {
   },
   pointerCancel: {
     notes: 'keep',
+    noteDrag: 'keep',
     rail: 'keep',
     typing: 'keep',
     gesture: 'cancel',
@@ -153,6 +163,10 @@ export interface ExitHolders {
     shutTop(): boolean;
     clearPoint(): void;
     clearAll(): void;
+  };
+  readonly noteDrag: {
+    callOff(): boolean;
+    endDrag(): void;
   };
   readonly rail: {
     callOff(): boolean;
@@ -207,6 +221,9 @@ export class Exits {
       if (row.rail === 'callOff' && h.rail.callOff()) {
         return true;
       }
+      if (row.noteDrag === 'callOff' && h.noteDrag.callOff()) {
+        return true;
+      }
       if (row.gesture === 'finishOrCancelEdits' && h.gesture.finishOrCancelEdits()) {
         return true;
       }
@@ -256,6 +273,19 @@ export class Exits {
       case 'callOff':
         if (!row.firstConsumes) {
           h.rail.callOff();
+        }
+        break;
+      case 'keep':
+        break;
+    }
+
+    switch (row.noteDrag) {
+      case 'endDrag':
+        h.noteDrag.endDrag();
+        break;
+      case 'callOff':
+        if (!row.firstConsumes) {
+          h.noteDrag.callOff();
         }
         break;
       case 'keep':

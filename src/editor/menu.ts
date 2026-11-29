@@ -48,8 +48,15 @@ export function styleNote(elements: readonly Element[]): string {
   if (elements.length === 0) {
     return '';
   }
-  return `${head(elements)}${styleRows(elements)}${snapRows(elements)}${lineUpRows(elements)}`;
+  return `${GRIP}${head(elements)}${styleRows(elements)}${snapRows(elements)}${lineUpRows(elements)}`;
 }
+
+/**
+ * The tape's own press. The tape is a pseudo-element, which takes no press it
+ * can tell from the paper's, so the drag needs a real one where the tape is: it
+ * is hidden from the page's own reading, and holds nothing.
+ */
+const GRIP = '<span class="grip" aria-hidden="true"></span>';
 
 /**
  * What is selected, the Order buttons, and the id of the one Element: the name

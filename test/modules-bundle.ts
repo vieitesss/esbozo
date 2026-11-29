@@ -42,6 +42,10 @@ export interface ProjectModules {
   railEdgeMiddle: typeof import('../src/editor/rail.ts').railEdgeMiddle;
   readRailPlace: typeof import('../src/editor/rail.ts').readRailPlace;
   writeRailPlace: typeof import('../src/editor/rail.ts').writeRailPlace;
+  noteTopLeft: typeof import('../src/editor/note-place.ts').noteTopLeft;
+  readNotePlace: typeof import('../src/editor/note-place.ts').readNotePlace;
+  writeNotePlace: typeof import('../src/editor/note-place.ts').writeNotePlace;
+  clearNotePlace: typeof import('../src/editor/note-place.ts').clearNotePlace;
   Hand: typeof import('../src/editor/hand.ts').Hand;
   Exits: typeof import('../src/editor/exits.ts').Exits;
   anchorPoint: typeof import('../src/geometry.ts').anchorPoint;
@@ -78,6 +82,7 @@ export async function loadProjectModules(): Promise<ProjectModules> {
       `export { snapTarget, withEnd, withSnapSwitch, freedEnds, anchoredEnds } from ${source('editor/snap.ts')};`,
       `export { elementAt, caretLine, clearedView } from ${source('editor/geometry.ts')};`,
       `export { Rail, railOrientation, placeRail, railEdgeMiddle, readRailPlace, writeRailPlace } from ${source('editor/rail.ts')};`,
+      `export { noteTopLeft, readNotePlace, writeNotePlace, clearNotePlace } from ${source('editor/note-place.ts')};`,
       `export { Hand } from ${source('editor/hand.ts')};`,
       `export { Exits } from ${source('editor/exits.ts')};`,
       `export { anchorPoint, anchorOf } from ${source('geometry.ts')};`,

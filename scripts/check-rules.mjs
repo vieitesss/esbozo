@@ -70,6 +70,9 @@ const SUITES = /^(?:test|tests)\//;
  * landing, nudge folding, selection, and undo/redo over a supplied save callback.
  * `exits.ts` is the exception for the exit table: it owns every exit row and
  * held-thing column over supplied holders, so Node tests can prove the table directly.
+ * `note-place.ts` is the exception for the Style note's place: it owns the stored
+ * corner fractions and the inset their place comes to over supplied measurements,
+ * so Node tests can prove them directly.
  */
 const TEST_EDITOR_MODULES = new Set([
   'history.ts',
@@ -79,6 +82,7 @@ const TEST_EDITOR_MODULES = new Set([
   'bend-point.ts',
   'snap.ts',
   'rail.ts',
+  'note-place.ts',
   'hand.ts',
   'exits.ts',
   'theme-css.ts',

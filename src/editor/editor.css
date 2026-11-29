@@ -572,11 +572,13 @@ esbozo-editor .note .new button {
 esbozo-editor .note .new button:hover { border-color: var(--line-strong); background: var(--line); }
 
 esbozo-editor .style-note {
+  --note-left: 0px;
+  --note-top: 0px;
   position: absolute;
-  z-index: 30;
-  right: 16px;
-  top: 50%;
-  transform: translateY(-50%) rotate(-0.45deg);
+  z-index: 15;
+  left: var(--note-left);
+  top: var(--note-top);
+  transform: rotate(-0.45deg);
   width: 220px;
   max-height: calc(100vh - 44px);
   padding: 12px 13px;
@@ -585,7 +587,26 @@ esbozo-editor .style-note {
   border-radius: 4px;
   box-shadow: 0 1px 0 var(--line), 0 14px 26px -16px var(--shadow), 2px 3px 0 -1px var(--line);
   font-size: 11.5px;
+  /* The note is carried by its paper: a drag of it is never a read of its
+     words, and a touch that starts on it moves the note rather than the page. */
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
 }
+
+/* The note's own tape is a pseudo-element, which takes no press of its own:
+   this is the tape's press, a shade wider than the tape so a hand finds it. */
+esbozo-editor .style-note .grip {
+  position: absolute;
+  left: 50%;
+  top: -10px;
+  width: 70px;
+  height: 19px;
+  transform: translateX(-50%) rotate(1.6deg);
+}
+
+esbozo-editor .style-note[data-held],
+esbozo-editor .style-note[data-held] .grip { cursor: grabbing; }
 
 @media (max-height: 500px) {
   esbozo-editor .style-note { overflow-y: auto; }
