@@ -231,7 +231,7 @@ test('the Style note is a note taped to the right edge, and it leaves the select
   await openEditor(ui, { A: { 'edge.json': EDGE_SOURCE } }, 'edge.json');
 
   // The right-hand box, which the note would cover if the view did not pan.
-  await clickScene(ui, { x: 760, y: 80 }, [], EDGE);
+  await clickScene(ui, { x: 1000, y: 80 }, [], EDGE);
 
   await ui.agent.assert(
     'a pale paper note held by a strip of tape at its top sits against the right edge of the window, tipped a fraction of a degree the way a taped note hangs; inside it are short rows of small buttons in a hand-written style; the selected rectangle is fully visible in the canvas beside the note and no part of it is hidden behind the note',

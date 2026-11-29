@@ -7,6 +7,7 @@
 import { test } from '@e2e-dev/web';
 import { expect } from 'e2e';
 import {
+  EDGE,
   EDGE_1366,
   EDGE_SCENE,
   LONG_1366,
@@ -27,7 +28,7 @@ import {
   savedFiles,
   savedScene,
 } from './helpers.ts';
-import type { Point, Ui, View } from './helpers.ts';
+import type { Point, Ui } from './helpers.ts';
 import { shot } from './pixels.ts';
 import type { Rect } from './pixels.ts';
 import { SCENE_SOURCE, GRID, command, control, fullInk, palette, zoomReadout } from './editor-shared.ts';
@@ -261,27 +262,9 @@ test('G shows and hides the dot Grid', async ({ app, browser, screen }) => {
   expect((await shot(ui)).darkCount(GRID, 0.9)).toBeGreaterThan(bare + 100);
 });
 
-/**
- * A box whose far end reaches under where the note rests, and a near one to give
- * the page the width that puts it there.
- */
-const UNDER_SCENE = {
-  version: 1,
-  title: 'Under',
-  defaults: { roughness: 1 },
-  elements: [
-    { id: 'near', type: 'rectangle', x: 40, y: 40, width: 80, height: 60 },
-    { id: 'far', type: 'rectangle', x: 940, y: 40, width: 120, height: 80 },
-  ],
-};
-const UNDER_SOURCE = JSON.stringify(UNDER_SCENE, null, 2);
-
-/** The view `UNDER_SCENE` lands in at 1280×800, worked out the same way as `VIEW`. */
-const UNDER: View = { zoom: 1, panX: 90, panY: 320 };
-
 test('the Style note never covers the selection: the view pans clear of it', async ({ app, browser, screen }) => {
   const ui = { app, browser, screen };
-  await openEditor(ui, { A: { 'under.json': UNDER_SOURCE } }, 'under.json');
+  await openEditor(ui, { A: { 'edge.json': EDGE_SOURCE } }, 'edge.json');
 
   /** The far box's rows in the room left of the note. */
   const BESIDE: Rect = { x: 860, y: 340, width: NOTE.x - 860, height: 120 };
@@ -289,13 +272,13 @@ test('the Style note never covers the selection: the view pans clear of it', asy
   expect(before.count).toBeGreaterThan(100);
 
   // The far box sits under where the note will rest.
-  await clickScene(ui, { x: 1000, y: 80 }, [], UNDER);
+  await clickScene(ui, { x: 1000, y: 80 }, [], EDGE);
   await expect(ui.screen.getByRole('dialog', 'Style')).toBeVisible();
 
   // Panning is a view change, so the Scene on disk is untouched. Whether the
   // ink ends up clear of the note is a judgement of the painted page, made in
   // `tests/visual.e2e.ts`: the note is opaque, so pixels cannot see behind it.
-  expect((await savedFiles(ui))['under.json']).toBe(UNDER_SOURCE);
+  expect((await savedFiles(ui))['edge.json']).toBe(EDGE_SOURCE);
 
   const after = (await shot(ui)).darkCentre(BESIDE, 0.6);
   // The box is now in the room left of the note, and most of what is left of it

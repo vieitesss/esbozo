@@ -753,8 +753,9 @@ export const THREE_SCENE = {
 export const THREE: View = { zoom: 1, panX: 390, panY: 260 };
 
 /**
- * A box near the middle and one against the right edge: selecting the right-hand
- * one would put it under the note unless the view pans clear of it.
+ * A box near the left and one reaching under where the note rests, at both the
+ * windows a test opens: selecting the right-hand one would put it under the note
+ * unless the view pans clear of it.
  */
 export const EDGE_SCENE = {
   version: 1,
@@ -762,15 +763,15 @@ export const EDGE_SCENE = {
   defaults: { roughness: 1 },
   elements: [
     { id: 'near', type: 'rectangle', x: 40, y: 40, width: 80, height: 60 },
-    { id: 'far', type: 'rectangle', x: 700, y: 40, width: 120, height: 80 },
+    { id: 'far', type: 'rectangle', x: 940, y: 40, width: 120, height: 80 },
   ],
 };
 
 /** The view `EDGE_SCENE` lands in at 1280×800, worked out the same way as `VIEW`. */
-export const EDGE: View = { zoom: 1, panX: 210, panY: 320 };
+export const EDGE: View = { zoom: 1, panX: 90, panY: 320 };
 
 /** The view `EDGE_SCENE` lands in at 1366×768, for the window the note must fit. */
-export const EDGE_1366: View = { zoom: 1, panX: 253, panY: 304 };
+export const EDGE_1366: View = { zoom: 1, panX: 133, panY: 304 };
 
 /**
  * A box whose right end reaches under a Style row once the note is open, and a
