@@ -527,6 +527,8 @@ const move: DragKind<Extract<Drag, { kind: 'move' }>> = {
     const dx = point.x - drag.from.x;
     const dy = point.y - drag.from.y;
     if (dx === 0 && dy === 0 && drag.shown.size === 0) {
+      // A press that has not moved yet settles nothing: a mere click on an
+      // arrow must not free the ends it is attached by.
       return;
     }
     drag.by = { x: dx, y: dy };
