@@ -16,13 +16,8 @@ export interface Bend {
   readonly index: number;
 }
 
-/** The Shaft a page mark names, as the caller holds it. */
 export type ShaftOf = (id: string) => ArrowOrLineElement | null;
 
-/**
- * Whether two Bends name the same point: the same Shaft's same point, whichever
- * gestures or frames hold them. A press that took no point names no point.
- */
 export function sameBend(
   one: Bend | null | undefined,
   other: Bend | null | undefined,
@@ -37,53 +32,32 @@ export function sameBend(
   );
 }
 
-/** A mark read back: the Shaft a press landed on, and the bend point it names. */
 export interface PressedBend {
   readonly shaft: ArrowOrLineElement;
   readonly bend: Bend;
 }
 
-/** The Shaft in this Scene an id names, or null where no arrow or line is one. */
 export function shaftIn(scene: Scene, id: string): ArrowOrLineElement | null {
   const element = scene.elements.find((candidate) => candidate.id === id);
   return element !== undefined && isShaft(element) ? element : null;
 }
 
-/**
- * The one bend point the selection holds, and the lifetime it has. A press picks
- * it; a change of the selection, a removal, another Scene and a page that may
- * only read let it go; and the delete press that spends it leaves a held key
- * nothing to do, so the key does not walk on from the point to the shaft behind
- * it. Every one of those is decided here, so no index outlives the point it named.
- */
 export class PickedBend {
   #held: Bend | null = null;
-  /** Whether the delete press in hand already spent the point it found. */
   #spent = false;
 
-  /** The point the selection holds, or null where it holds none. */
   get bend(): Bend | null {
     return this.#held;
   }
 
-  /** Pick the point a press took, or let go of the one picked before it. */
   pick(bend: Bend | null): void {
     this.#held = bend;
   }
 
-  /**
-   * Let go of the point: the selection changed, the point went, the Scene
-   * switched, or the page may only read.
-   */
   letGo(): void {
     this.#held = null;
   }
 
-  /**
-   * Whether this delete press runs: a held key whose press is already spent runs
-   * nothing, so it does not go on to the shaft the point is a part of. Only a new
-   * press of a delete key is one, so a key pressed inside the hold is not.
-   */
   pressDelete(repeated: boolean): boolean {
     if (repeated && this.#spent) {
       return false;
@@ -92,12 +66,6 @@ export class PickedBend {
     return true;
   }
 
-  /**
-   * The point this delete press removes, spending the press whether the point may
-   * go or not: the shaft behind it answers only to a press of its own. A press
-   * that finds no point spends nothing, so a held key stays spent even when a
-   * palette Delete runs inside its hold.
-   */
   spend(): Bend | null {
     if (this.#held !== null) {
       this.#spent = true;
@@ -106,12 +74,6 @@ export class PickedBend {
   }
 }
 
-/**
- * The arrow or line with the bend at `index` stored where the pointer put it:
- * whole-pixel like every other coordinate in a Scene, its own `corner` kept,
- * and no Snap. A Snap is an end's, so a bend dropped over an Element does not
- * take one, and the ends it sits between keep the ones they have.
- */
 export function withBend(
   element: ArrowOrLineElement,
   index: number,
@@ -126,13 +88,6 @@ export function withBend(
   return withPoint(element, index, stored);
 }
 
-/**
- * The arrow or line with a new bend inserted at `index`, stored where the dot
- * stood: whole-pixel like every other coordinate, no `corner` of its own so it
- * turns by the Element's, and no Snap — a point pulled out of a shaft's ink is
- * a bend and only a bend, even over an Element an end would attach to. The ends
- * either side of it, and every other point, are the Scene's own.
- */
 export function withInsertedBend(
   element: ArrowOrLineElement,
   index: number,
@@ -162,33 +117,16 @@ export function mayRemove(shaft: ArrowOrLineElement): boolean {
   return !(points.length === 3 && target !== null && target === snapTargetId(end));
 }
 
-/**
- * The shaft with the bend at `index` gone: every other point keeps its place, its
- * `corner` and its Snap, and so does the Element its corners. Only a point
- * `mayRemove` allows goes, so the caller asks that first.
- */
 export function withoutBend(element: ArrowOrLineElement, index: number): ArrowOrLineElement {
   const points = [...element.points];
   points.splice(index, 1);
   return { ...element, points: points as ArrowOrLineElement['points'] };
 }
 
-/**
- * The corner the bend at `index` turns by today: its own `corner`, or the
- * Element's where it writes none. Null where the Shaft draws no bend there, so a
- * caller holding a stale point has no corner to offer either way.
- */
 export function cornerAt(shaft: ArrowOrLineElement, index: number): Corner | null {
   return bendPoints(shaft).find((bend) => bend.index === index)?.corner ?? null;
 }
 
-/**
- * The shaft with the bend at `index` turning by `corner`: written on the point
- * where it differs from the Element's own corner, and left out where it is the
- * same, so a Scene stores only the corners it means and a toggle back to the
- * Element's own leaves no key behind. Every other point keeps its place, its
- * `corner` and its Snap, and the Element keeps its own `corners`.
- */
 export function withCorner(
   element: ArrowOrLineElement,
   index: number,
@@ -210,13 +148,6 @@ export function withCorner(
   return { ...element, points: points as ArrowOrLineElement['points'] };
 }
 
-/**
- * The shaft turning by `corner` at every point: the Element's own `corners`
- * set, and every point's own `corner` dropped, so one pick resets a shaft whose
- * bend points disagreed and the Scene stores only the corner it means. Every
- * point keeps its place, its Snap and its Anchor, and nothing else of the
- * Element changes: its own `corner` is the only key a pick touches.
- */
 export function withShaftCorners(
   element: ArrowOrLineElement,
   corner: Corner,
@@ -225,8 +156,6 @@ export function withShaftCorners(
     if (point.corner === undefined) {
       return point;
     }
-    // Every key but the `corner` is the point's to keep; a rebuild that lists
-    // the keys by hand is how an Anchor stops being drawn by.
     const kept = { ...point };
     delete kept.corner;
     return kept;
@@ -234,40 +163,20 @@ export function withShaftCorners(
   return { ...element, corners: corner, points: points as ArrowOrLineElement['points'] };
 }
 
-/** A bend point a lone Shaft shows a handle for, in the Scene's own coordinates. */
 export interface BendPoint {
-  /** The `points` index it is stored at: the index the mark it becomes names. */
   readonly index: number;
   readonly at: Point;
-  /** The corner it turns by: its own, or the Shaft's where it writes none. */
   readonly corner: Corner;
 }
 
-/**
- * Whether a Shaft of `count` points bends at `index`: the points between its
- * ends are bend points and the ends never are, and this is the one place that
- * rule is written.
- */
 function isBendPoint(count: number, index: number): boolean {
   return Number.isInteger(index) && index >= 1 && index <= count - 2;
 }
 
-/**
- * The bend points a lone Shaft shows a handle for, in drawing order: every point
- * it turns by between its ends, and never an end. The Renderer answers which
- * points those are and how each turns, so a handle can never name a point the
- * ink does not bend at.
- */
 function bendPoints(shaft: ArrowOrLineElement): readonly BendPoint[] {
   return drawnGeometry(shaft).bends;
 }
 
-/**
- * The one corner a whole Shaft turns by, or null where its bend points disagree:
- * each point's own `corner`, or the Element's where it writes none. A Shaft with
- * no bend point yet has nothing to disagree with, so it turns by the Element's
- * own `corners`.
- */
 export function shaftCorner(shaft: ArrowOrLineElement): Corner | null {
   const bends = bendPoints(shaft);
   const first = bends[0];
@@ -277,11 +186,8 @@ export function shaftCorner(shaft: ArrowOrLineElement): Corner | null {
   return bends.every((bend) => bend.corner === first.corner) ? first.corner : null;
 }
 
-/** A dot a lone Shaft shows: halfway along a segment of its ink, where a pull adds a bend point. */
 export interface MarkedDot {
-  /** The `points` index a pull there inserts at. */
   readonly index: number;
-  /** Where it stands, in the Scene's own coordinates. */
   readonly at: Point;
 }
 
@@ -315,66 +221,38 @@ export function bendDots(
   });
 }
 
-/**
- * Where the dot a press names stands, in the Scene's own coordinates: the middle
- * of the segment the pull splits, which is where the point it pulls out starts.
- * Null where the ink draws no such segment.
- */
 export function dotAt(drawn: DrawnGeometry, index: number): Point | null {
   return drawn.dots.find((dot) => dot.index === index)?.at ?? null;
 }
 
-/** How far apart two places of the page are, in the pixels the page draws in. */
 function apart(one: Point, other: Point): number {
   return Math.hypot(one.x - other.x, one.y - other.y);
 }
 
-/**
- * Names a node as a bend point's handle: the `bend` handle a press reads back,
- * the point it stands for, and the Shaft that point belongs to.
- */
 export function nameBendHandle(node: Element, shaft: string, index: number): void {
   node.setAttribute('data-handle', 'bend');
   node.setAttribute('data-point', String(index));
   node.setAttribute('data-element', shaft);
 }
 
-/**
- * Names a node as a segment's dot: the mark a press pulls a bend point out of,
- * the `points` index a pull there inserts at, and the Shaft it is pulled out of.
- */
 export function nameDot(node: Element, shaft: string, index: number): void {
   node.setAttribute('data-dot', 'bend');
   node.setAttribute('data-point', String(index));
   node.setAttribute('data-element', shaft);
 }
 
-/**
- * The bend point a press on a handle names, or null where it landed anywhere
- * else, or on a handle the Shaft no longer draws a point for.
- */
 export function bendFromHandle(target: EventTarget | null, shaftOf: ShaftOf): PressedBend | null {
   return bendMarked(markAt(target, '[data-handle="bend"]'), shaftOf, false);
 }
 
-/**
- * The bend point a press on a segment's dot would pull out, or null where it
- * landed anywhere else: the dot stands on the segment the pull splits, and the
- * point it names is the one an insert there makes.
- */
 export function bendFromDot(target: EventTarget | null, shaftOf: ShaftOf): PressedBend | null {
   return bendMarked(markAt(target, '[data-dot]'), shaftOf, true);
 }
 
-/** The mark a press landed inside of, or null where it landed on anything else. */
 function markAt(target: EventTarget | null, mark: string): Element | null {
   return target instanceof Element ? target.closest(mark) : null;
 }
 
-/**
- * The point a mark names, or null where it names none: a pulled point is not a
- * point of the Shaft yet, so the Shaft counts the one the pull adds.
- */
 function bendMarked(mark: Element | null, shaftOf: ShaftOf, pulled: boolean): PressedBend | null {
   if (mark === null) {
     return null;
