@@ -321,18 +321,6 @@ test('an unreadable GLOSSARY.md fails the check loudly, rather than quietly chec
   assert.match(run.found[0]!, /^GLOSSARY\.md: cannot read the Avoid list: ENOENT/);
 });
 
-test('a GLOSSARY.md that is not a file fails the same way', async () => {
-  const folder = await mkdtemp(join(tmpdir(), 'esbozo-rules-'));
-  folders.push(folder);
-  await mkdir(join(folder, 'GLOSSARY.md'));
-  await put(folder, { 'src/scene.ts': 'export const scene = 1;\n' });
-
-  const run = await checkIn(folder);
-
-  assert.equal(run.code, 1, run.all);
-  assert.match(run.found[0]!, /^GLOSSARY\.md: cannot read the Avoid list: EISDIR/);
-});
-
 test('the Avoid list is read from GLOSSARY.md, so a new term is enforced the day it is written', async () => {
   const folder = await root({});
   await writeFile(

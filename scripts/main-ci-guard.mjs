@@ -5,11 +5,6 @@
  *
  * Git invokes a `pre-push` hook with `<remote> <url>` and feeds one line per
  * ref update on stdin: `<local-ref> <local-oid> <remote-ref> <remote-oid>`.
- * Pushes to any ref other than `refs/heads/main` (feature branches, deletions)
- * pass immediately without calling `gh`.
- *
- * Usage: `.githooks/pre-push` runs `node scripts/main-ci-guard.mjs "$@"`.
- *        Enable hooks once per clone: `git config core.hooksPath .githooks`.
  */
 import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';

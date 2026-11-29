@@ -1,18 +1,13 @@
 /**
- * A Node module probe: one command bundles `src/` via `loadProjectModules()`
- * and runs a probe module against it, without hand-building `/tmp/*-entry.ts`
- * or calling `esbuild` by hand.
+ * A module probe: `pnpm probe:node` bundles `src/` through
+ * `loadProjectModules()` and runs a probe module against it.
  *
  * Usage: `pnpm probe:node [probe.mjs]`, or `pnpm probe:node < probe.mjs` to
  * read the probe from stdin.
  *
  * The probe module's default export is called with the `ProjectModules` object
- * returned by `loadProjectModules()` (`parseScene`, `serialiseScene`,
- * `drawnGeometry`, `snapTarget`, `Rail`, `Hand`, `Exits`, `KALAM`, etc.).
- *
- * If the probe returns a value other than `undefined`, it is printed as JSON
- * on stdout. Temporary bundle and stdin-probe folders are always removed
- * before exiting.
+ * returned by `loadProjectModules()`. If it returns a value other than
+ * `undefined`, that value is printed as JSON on stdout.
  */
 import { writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';

@@ -1,22 +1,9 @@
 /**
- * Every commit in a range, checked on its own.
- *
- * Review kept finding a commit that only went green once the next one landed —
- * an export `knip` reported until a later import pointed at it — so the branch
- * is walked oldest first and each commit gets the static half of `pnpm check`:
- * `typecheck`, `lint`, `knip`, `check-rules`, and the Go half, `go vet` and
- * `gofmt`. The node tests, `go test`, the CLI suites and the build are left
- * out: they are slow, and none of them is what a single commit broke.
+ * Every commit in a range, checked on its own: the static half of `pnpm check`
+ * (`typecheck`, `lint`, `knip`, `check-rules`), then `go vet` and `gofmt`, with
+ * the caller's working tree, index and branch never touched.
  *
  * Usage: pnpm check:steps <base> [--shard I/N]
- *
- * The caller's working tree, index and branch are never touched. The commits are
- * checked in one detached temporary worktree, with this checkout's
- * `node_modules` symlinked in so nothing is installed, and both are removed
- * again whether the run passes, fails or is interrupted. A commit that moves
- * `package.json` or `pnpm-lock.yaml` gets its own `pnpm install
- * --frozen-lockfile` inside the worktree instead, because the symlinked modules
- * would be the wrong ones.
  *
  * One line per commit — `<sha> <subject>: ok`, or the name of the first check
  * that failed with that check's output printed underneath — and the run carries
@@ -30,10 +17,10 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { embeddedFiles } from './embedded.mjs';
 
-/** The static half of `pnpm check`, in the order `pnpm check` runs them. */
+/** The static half of `pnpm check`. */
 const CHECKS = ['typecheck', 'lint', 'knip', 'check-rules'];
 
-/** The two files whose change makes this checkout's modules the wrong ones. */
+/** A change to either makes this checkout's `node_modules` the wrong ones. */
 const MANIFEST = ['package.json', 'pnpm-lock.yaml'];
 
 const USAGE = 'Usage: pnpm check:steps <base> [--shard I/N]  (base must be a commit HEAD descends from)';
@@ -49,7 +36,6 @@ function readShard(args) {
   return { kind: 'shard', index, count };
 }
 
-/** One command, its two streams collected, resolved with what it exited with. */
 function run(command, args, cwd) {
   return new Promise((resolve, reject) => {
     const child = spawn(command, args, { cwd, stdio: ['ignore', 'pipe', 'pipe'] });
@@ -62,14 +48,12 @@ function run(command, args, cwd) {
   });
 }
 
-/** A git command that has to work: its output, or the reason this run stops. */
 async function git(cwd, args) {
   const { status, out, err } = await run('git', args, cwd);
   if (status !== 0) throw new Error(`git ${args.join(' ')}: ${(err || out).trim()}`);
   return out;
 }
 
-/** Whether a path is there at all — a dangling symlink counts, and does exist. */
 async function present(path) {
   try {
     await lstat(path);
@@ -79,7 +63,6 @@ async function present(path) {
   }
 }
 
-/** Unlink this checkout's linked modules, never remove anything through them. */
 async function unlinkModules(tree) {
   const modules = join(tree, 'node_modules');
   const info = await lstat(modules).catch(() => null);
@@ -88,9 +71,7 @@ async function unlinkModules(tree) {
 
 /**
  * Stand in for what `assets.go` embeds that `pnpm build` writes and git does not
- * carry: `go vet` resolves `//go:embed` patterns, so they are stood in for empty.
- * The list is `assets.go`'s own, so a new embed is a file `go vet` resolves
- * without a second list to keep in step.
+ * carry: `go vet` resolves `//go:embed` patterns, so a missing file stops it.
  */
 async function standInForBuiltEmbeds(tree) {
   for (const path of await embeddedFiles(tree)) {
@@ -155,7 +136,6 @@ async function main() {
   const tree = join(scratch, 'tree');
   let failed = false;
 
-  /** Take the worktree and the scratch folder away, however the run ended. */
   const cleanUp = async () => {
     await unlinkModules(tree);
     await run('git', ['worktree', 'remove', '--force', tree], root);
@@ -177,7 +157,6 @@ async function main() {
     for (const { sha, subject } of steps) {
       await git(tree, ['checkout', '--detach', '--quiet', sha]);
 
-      // The modules this commit's own manifest and lockfile call for.
       const touched = (await git(root, ['diff-tree', '-r', '--name-only', '--no-commit-id', sha]))
         .trim()
         .split('\n');
