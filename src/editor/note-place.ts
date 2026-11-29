@@ -8,6 +8,8 @@
  * A storage that throws or holds unknown text keeps no place, and the note
  * starts at the right edge it has always rested at.
  */
+import { pageStorage } from './page-storage.js';
+import type { Point } from './geometry.js';
 
 /** The key the place is kept under. */
 const KEY = 'esbozo.style-note';
@@ -25,24 +27,6 @@ export interface StoredNotePlace {
 export interface Size {
   readonly width: number;
   readonly height: number;
-}
-
-/** A place in the editor's box, in screen pixels from its top-left corner. */
-export interface Place {
-  readonly x: number;
-  readonly y: number;
-}
-
-/**
- * The page's own storage, or null when the browser will not even hand it over: a
- * blocked origin throws as the property is read, before any call on it.
- */
-function pageStorage(): Storage | null {
-  try {
-    return globalThis.localStorage;
-  } catch {
-    return null;
-  }
 }
 
 /** A fraction of the editor's box: 0 to 1, finite, and nothing else. */
@@ -96,10 +80,11 @@ export function clearNotePlace(into: Storage | null = pageStorage()): void {
 /**
  * Where the note's top-left corner goes: its stored fractions, or the right
  * edge with the note's middle on the editor's, kept inside the editor with
- * `NOTE_INSET` from each edge.
+ * `NOTE_INSET` from each edge. The place is a `Point` in the editor's box, in
+ * screen pixels from its top-left corner.
  */
-export function noteTopLeft(place: StoredNotePlace | null, editor: Size, note: Size): Place {
-  const asked: Place =
+export function noteTopLeft(place: StoredNotePlace | null, editor: Size, note: Size): Point {
+  const asked: Point =
     place === null
       ? { x: editor.width - NOTE_INSET - note.width, y: (editor.height - note.height) / 2 }
       : { x: place.x * editor.width, y: place.y * editor.height };
@@ -111,7 +96,7 @@ export function noteTopLeft(place: StoredNotePlace | null, editor: Size, note: S
  * taller or wider than the room that leaves pins its own edge to the margin, and
  * the room it does not have scrolls.
  */
-export function clampNote(at: Place, editor: Size, note: Size): Place {
+export function clampNote(at: Point, editor: Size, note: Size): Point {
   return {
     x: between(at.x, NOTE_INSET, Math.max(NOTE_INSET, editor.width - NOTE_INSET - note.width)),
     y: between(at.y, NOTE_INSET, Math.max(NOTE_INSET, editor.height - NOTE_INSET - note.height)),
