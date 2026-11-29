@@ -108,6 +108,7 @@ process.on('SIGTERM', () => {
   interrupted ??= 'SIGTERM';
   child.kill('SIGTERM');
 });
+
 const ended = await new Promise((resolve) => {
   let settled = false;
   const settle = (answer) => {
@@ -133,7 +134,8 @@ process.exitCode =
     : 128 + (constants.signals[interrupted] ?? 0);
 
 /** The `pnpm` version `package.json`'s `packageManager` names, or a loud stop. */
-function pnpmOf(packageManager) {  const named = /^pnpm@(\S+)$/.exec(String(packageManager ?? '').trim());
+function pnpmOf(packageManager) {
+  const named = /^pnpm@(\S+)$/.exec(String(packageManager ?? '').trim());
   if (named === null) {
     fail(`package.json has no "packageManager": "pnpm@<version>", so the image cannot match CI`);
   }
@@ -246,7 +248,8 @@ exit 1`;
 }
 
 /** Stop with a message a person can act on. */
-function fail(message) {  process.stderr.write(`${message}\n`);
+function fail(message) {
+  process.stderr.write(`${message}\n`);
   process.exit(1);
 }
 
