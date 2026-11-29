@@ -1174,6 +1174,10 @@ function curveTurns(piece: CurvedPiece, axis: 'x' | 'y'): number[] {
   ).filter((u) => u > 0 && u < 1);
 }
 
+/**
+ * The roots of `a·t² + b·t + c`: a square term that vanishes against the others
+ * is read as the straight line it is.
+ */
 export function quadraticRoots(a: number, b: number, c: number): number[] {
   const scale = Math.max(Math.abs(a), Math.abs(b), Math.abs(c));
   if (scale === 0) {
