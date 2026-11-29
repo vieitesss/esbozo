@@ -226,7 +226,7 @@ test('a new Text is typed in place, in the hand it draws in, and stays as words 
   );
 });
 
-test('the Style menu is a note taped to the right edge, and it leaves the selection in view', async ({ agent, app, browser, screen }) => {
+test('the Style note is a note taped to the right edge, and it leaves the selection in view', async ({ agent, app, browser, screen }) => {
   const ui = { agent, app, browser, screen };
   await openEditor(ui, { A: { 'edge.json': EDGE_SOURCE } }, 'edge.json');
 
@@ -268,7 +268,7 @@ test('a Label that does not fit its Element is outlined in red, as ez check repo
   );
 });
 
-test('the Style menu fits a 1366×768 window beside the selection', async ({ agent, app, browser, screen }) => {
+test('the Style note fits a 1366×768 window beside the selection', async ({ agent, app, browser, screen }) => {
   const ui = { agent, app, browser, screen };
   await ui.browser.setViewport({ width: 1366, height: 768 });
   await openEditor(ui, { A: { 'edge.json': EDGE_SOURCE } }, 'edge.json');

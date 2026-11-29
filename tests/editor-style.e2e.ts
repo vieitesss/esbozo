@@ -29,7 +29,7 @@ async function expectNoControl(ui: Ui, names: readonly string[]): Promise<void> 
   }
 }
 
-test('the Style menu is open only while something is selected', async ({ app, browser, screen }) => {
+test('the Style note is open only while something is selected', async ({ app, browser, screen }) => {
   const ui = { app, browser, screen };
   await openEditor(ui, { A: { 'scene.json': SCENE_SOURCE } }, 'scene.json');
 
