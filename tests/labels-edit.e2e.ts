@@ -38,6 +38,17 @@ const OVERFLOW_SOURCE = JSON.stringify(OVERFLOW_SCENE, null, 2);
 
 const PRESS_SOURCE = JSON.stringify(PRESS_SCENE, null, 2);
 
+/**
+ * The page point a press has to take so that `far` finds it and, once the note
+ * has docked over the pointer, `Grey: grey 0` does too: page 1062, 434, which
+ * `PRESS` makes scene 912, 114. `far` reaches there before the dock (its box is
+ * page 850…1090 × 360…440, so the point keeps 6 page pixels to its bottom edge),
+ * and the note's swatch covers it after (page 1058…1079 × 428…447). Pressing a
+ * row that already holds its value writes nothing, so the row is a grey the box
+ * does not have.
+ */
+const ON_A_ROW = { x: 912, y: 114 };
+
 const SHIFTED_SOURCE = JSON.stringify(SHIFTED_SCENE, null, 2);
 
 /** A Label long enough that the box it is typed into has to grow downwards. */
@@ -394,12 +405,12 @@ describe('labels edit', () => {
     const ui = { app, browser, screen };
     await openEditor(ui, { A: { 'press.json': PRESS_SOURCE } }, 'press.json');
 
-    // `far` reaches under where the note docks: the first click selects it and
+    // `far` reaches under where the note docks: the first press selects it and
     // the note slides over the pointer, so the second press of the double-click
-    // lands on `Tone: ink`, a row that would change the box from muted. The
-    // words that open are still `far`'s, and the click Chromium follows every
-    // press with is the press's own: it applies no Style.
-    await doubleClickScene(ui, { x: 900, y: 94 }, PRESS);
+    // lands on `Grey: grey 0`, a row that would change the box. The words that
+    // open are still `far`'s, and the click Chromium follows every press with is
+    // the press's own: it applies no Style.
+    await doubleClickScene(ui, ON_A_ROW, PRESS);
     const label = screen.getByRole('textbox', { name: 'Label' });
     await expect(label).toHaveValue('');
     await label.pressSequentially('at the edge');
@@ -410,7 +421,8 @@ describe('labels edit', () => {
     expect(far?.label).toBe('at the edge');
     expect(scene.elements.find((element) => element.id === 'near')?.label).toBeUndefined();
     // The words opened, and the row under the press ran nothing: the box is the
-    // tone it had, not the one it was pressed over.
+    // grey it had, not the 0 it was pressed over.
+    expect(far?.fill?.grey).not.toBe(0);
     expect(far?.tone).toBe('muted');
   });
 
@@ -422,12 +434,14 @@ describe('labels edit', () => {
     const ui = { app, browser, screen };
     await openEditor(ui, { A: { 'press.json': PRESS_SOURCE } }, 'press.json');
 
-    // The first click finds `far` and the note docks under the pointer, so the
-    // second press lands on `Tone: ink` and opens `far`'s words. It comes up on
-    // the paper to the left of the note, though, so the click that closes the
-    // press never reaches the row: nothing was applied and nothing is owed.
-    await clickScene(ui, { x: 900, y: 94 }, [], PRESS);
-    await browser.mouse.move(1050, 414);
+    // The first click finds `far` and the note docks over the pointer; the second
+    // press, at the same point, starts on `Grey: grey 0` — where the note put it
+    // — and comes up on the box's paper to the left of the note, so the click
+    // that closes the press never reaches the row: nothing was applied and
+    // nothing is owed.
+    await clickScene(ui, ON_A_ROW, [], PRESS);
+    const press = at(ON_A_ROW, PRESS);
+    await browser.mouse.move(press.x, press.y);
     await browser.mouse.down();
     await browser.mouse.move(890, 414);
     await browser.mouse.up();
@@ -442,6 +456,9 @@ describe('labels edit', () => {
       (element) => element.id === 'far',
     );
     expect(far?.tone).toBe('ink');
+    // The press ran nothing: the box keeps the grey it had, not the 0 it was
+    // pressed over.
+    expect(far?.fill?.grey).not.toBe(0);
   });
 
   test('a click, a drag of another Element and another click are not a double-click', async ({
