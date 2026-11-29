@@ -1,6 +1,6 @@
 /** CLI seam, the bundle: `ez bundle` on a temp folder, and the file it writes. */
 import assert from 'node:assert/strict';
-import { readdir, readFile, symlink, writeFile } from 'node:fs/promises';
+import { mkdir, readdir, readFile, symlink, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { gzipSync } from 'node:zlib';
@@ -111,6 +111,28 @@ test('a folder that is a file is not a folder to write into', async () => {
   assert.equal(run.code, 4, run.stderr);
   assert.equal(run.stdout, '');
   assert.equal(run.stderr, `cannot write ${path}: ENOTDIR: not a directory, open '${path}'\n`);
+});
+
+test('a licence that cannot be written prints nothing, and keeps the files it wrote', async () => {
+  const folder = await tempFolder('esbozo-bundle-');
+  const licence = join(folder, 'OFL.txt');
+  await mkdir(licence);
+
+  const run = await ez(['bundle', folder], ROOT);
+  assert.equal(run.code, 4, run.stderr);
+  assert.equal(
+    run.stdout,
+    '',
+    'the paths are printed once every file is written, so a failed run prints none',
+  );
+  assert.equal(
+    run.stderr,
+    `cannot write ${licence}: EISDIR: illegal operation on a directory, open '${licence}'\n`,
+  );
+  // The module and the font landed before the licence failed, and they stay:
+  // the command replaces a bundle in place, so taking them back would take the
+  // host's previous bundle with them.
+  assert.deepEqual((await readdir(folder)).sort(), [BUNDLE, 'Kalam-Regular.ttf', 'OFL.txt'].sort());
 });
 
 test('a folder reached through a symlink loop is the error the CLI words', async () => {
