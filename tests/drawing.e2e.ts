@@ -245,9 +245,11 @@ describe('the tools', () => {
     await browser.keyboard.press('4');
     await drag(ui, at(PAPER), at({ x: PAPER.x + 100, y: PAPER.y + 100 }));
 
-    // 7 is Text: a click opens the words rather than drawing a box.
+    // 7 is Text: a click opens the words rather than drawing a box. The click
+    // lands on paper with the note for the diamond still open (page 990, 600):
+    // the note's row of labels and buttons reaches left to page 1042.
     await browser.keyboard.press('7');
-    await clickScene(ui, { x: 620, y: 300 });
+    await clickScene(ui, { x: 520, y: 300 });
     const input = screen.getByRole('textbox', { name: 'Text' });
     await input.pressSequentially('rail order');
     await input.press('Escape');
