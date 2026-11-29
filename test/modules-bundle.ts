@@ -35,6 +35,7 @@ export interface ProjectModules {
   anchoredEnds: typeof import('../src/editor/snap.ts').anchoredEnds;
   elementAt: typeof import('../src/editor/geometry.ts').elementAt;
   caretLine: typeof import('../src/editor/geometry.ts').caretLine;
+  clearedView: typeof import('../src/editor/geometry.ts').clearedView;
   Rail: typeof import('../src/editor/rail.ts').Rail;
   railOrientation: typeof import('../src/editor/rail.ts').railOrientation;
   placeRail: typeof import('../src/editor/rail.ts').placeRail;
@@ -75,7 +76,7 @@ export async function loadProjectModules(): Promise<ProjectModules> {
       `export { renderScene, renderElement, drawnGeometry, pageBounds } from ${source('renderer.ts')};`,
       `export { bendDots } from ${source('editor/bend-point.ts')};`,
       `export { snapTarget, withEnd, withSnapSwitch, freedEnds, anchoredEnds } from ${source('editor/snap.ts')};`,
-      `export { elementAt, caretLine } from ${source('editor/geometry.ts')};`,
+      `export { elementAt, caretLine, clearedView } from ${source('editor/geometry.ts')};`,
       `export { Rail, railOrientation, placeRail, railEdgeMiddle, readRailPlace, writeRailPlace } from ${source('editor/rail.ts')};`,
       `export { Hand } from ${source('editor/hand.ts')};`,
       `export { Exits } from ${source('editor/exits.ts')};`,

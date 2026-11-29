@@ -555,36 +555,37 @@ export function overlaps(one: Box, other: Box): boolean {
   );
 }
 
-/** What the page leaves for a selection: the room beside the docked note. */
+/** What the page leaves for a selection: the room beside the Style note. */
 export interface Clearance {
   /** The selection's box, in Scene units, or null when nothing is selected. */
   selection: Box | null;
-  /** The docked note's box on the page, in screen units. */
+  /** The note's box on the page, in screen units, wherever the note rests. */
   note: Box;
   /**
-   * The leftmost the selection may sit on the page, in screen units: the editor's
-   * own left edge with its gap.
+   * The editor's own box, in screen units from its top-left corner: the page the
+   * selection has to stay inside, whatever side the note leaves it.
    */
-  left: number;
+  bounds: Box;
   /** Breathing room between the selection and the note. */
   gap: number;
 }
 
 /**
- * The view that keeps the selection out from under the docked Style menu.
+ * The view that keeps the selection out from under the Style note.
  *
  * One rectangle policy, run when the selection, what it holds, or the window
  * changes: when the selection's box on screen and the note's box share any
- * area, the view pans left just far enough to clear the note by `gap`, and the
- * selection's left edge still clears what `left` allows. When panning cannot do it,
- * because the selection is wider than the room the note leaves, the view zooms
- * out just far enough for the whole selection to sit in that room, keeping its
- * middle where it was vertically. That zoom is the clearance's own, so it may go
- * below the manual floor rather than leave the selection clipped. All of it is a
- * view change: the Scene is never touched.
+ * area, the view takes the shortest of the four pans — left, right, up, down —
+ * that clears the note by `gap` and leaves the whole selection inside `bounds`.
+ * When no pan can do it, because the selection is bigger than any room the note
+ * leaves, the view zooms out just far enough for the whole selection to sit in
+ * the strip beside the note with the most room for it, keeping its middle where
+ * it was on the other axis. That zoom is the clearance's own, so it may go below
+ * the manual floor rather than leave the selection clipped. All of it is a view
+ * change: the Scene is never touched.
  */
 export function clearedView(view: View, room: Clearance): View {
-  const { selection, note, gap } = room;
+  const { selection, note, bounds, gap } = room;
   if (selection === null) {
     return view;
   }
@@ -599,29 +600,120 @@ export function clearedView(view: View, room: Clearance): View {
   if (!overlaps(box, note)) {
     return view;
   }
-  const shift = box.x + box.width + gap - note.x;
-  if (shift <= 0) {
-    return view;
-  }
-  if (box.x - shift >= room.left) {
-    return { ...view, panX: view.panX - shift };
-  }
-  const free = note.x - gap - room.left;
-  if (free <= 0) {
-    return view;
-  }
-  const zoom = Math.min(view.zoom, free / shown.width);
-  if (zoom >= view.zoom) {
-    return view;
-  }
-  // The selection keeps its middle where the eye left it, and its right edge
-  // stops a gap short of the note, so the whole of it is on the page.
-  const middle = box.y + box.height / 2;
-  return {
-    zoom,
-    panX: note.x - gap - (shown.x + shown.width) * zoom,
-    panY: middle - (shown.y + shown.height / 2) * zoom,
+  return panClear(view, box, note, bounds, gap) ?? zoomClear(view, box, shown, note, bounds, gap);
+}
+
+/**
+ * The view after the smallest pan that clears the note, or null when no pan
+ * clears it and keeps the selection inside `bounds`.
+ *
+ * The four are tried in the order a tie is settled in, left first, so a note at
+ * the right edge pans the way it always did.
+ */
+function panClear(view: View, box: Box, note: Box, bounds: Box, gap: number): View | null {
+  const pans: { by: number; view: View }[] = [];
+  const offer = (by: number, moved: View): void => {
+    if (by > 0) {
+      pans.push({ by, view: moved });
+    }
   };
+  const left = box.x + box.width + gap - note.x;
+  if (box.x - left >= bounds.x) {
+    offer(left, { ...view, panX: view.panX - left });
+  }
+  const right = note.x + note.width + gap - box.x;
+  if (box.x + right + box.width <= bounds.x + bounds.width) {
+    offer(right, { ...view, panX: view.panX + right });
+  }
+  const up = box.y + box.height + gap - note.y;
+  if (box.y - up >= bounds.y) {
+    offer(up, { ...view, panY: view.panY - up });
+  }
+  const down = note.y + note.height + gap - box.y;
+  if (box.y + down + box.height <= bounds.y + bounds.height) {
+    offer(down, { ...view, panY: view.panY + down });
+  }
+  let best: { by: number; view: View } | null = null;
+  for (const pan of pans) {
+    if (best === null || pan.by < best.by) {
+      best = pan;
+    }
+  }
+  return best === null ? null : best.view;
+}
+
+/**
+ * The view zoomed out until the whole selection fits the strip the note leaves
+ * with the most room for it, or the view itself when no strip has room.
+ *
+ * A strip is what `bounds` leaves on one side of the note, a `gap` away: on the
+ * left, the right, above or below. The selection sits flush against the note at
+ * that end and keeps its middle on the other axis, where the eye left it. The
+ * strip that allows the largest zoom wins — the least a person has to lose — and
+ * a tie goes left, right, above, below.
+ */
+function zoomClear(view: View, box: Box, shown: Box, note: Box, bounds: Box, gap: number): View {
+  const middleX = box.x + box.width / 2;
+  const middleY = box.y + box.height / 2;
+  const strips: readonly Strip[] = [
+    {
+      room: note.x - gap - bounds.x,
+      span: shown.width,
+      place: (zoom) => ({
+        zoom,
+        panX: note.x - gap - (shown.x + shown.width) * zoom,
+        panY: middleY - (shown.y + shown.height / 2) * zoom,
+      }),
+    },
+    {
+      room: bounds.x + bounds.width - (note.x + note.width + gap),
+      span: shown.width,
+      place: (zoom) => ({
+        zoom,
+        panX: note.x + note.width + gap - shown.x * zoom,
+        panY: middleY - (shown.y + shown.height / 2) * zoom,
+      }),
+    },
+    {
+      room: note.y - gap - bounds.y,
+      span: shown.height,
+      place: (zoom) => ({
+        zoom,
+        panX: middleX - (shown.x + shown.width / 2) * zoom,
+        panY: note.y - gap - (shown.y + shown.height) * zoom,
+      }),
+    },
+    {
+      room: bounds.y + bounds.height - (note.y + note.height + gap),
+      span: shown.height,
+      place: (zoom) => ({
+        zoom,
+        panX: middleX - (shown.x + shown.width / 2) * zoom,
+        panY: note.y + note.height + gap - shown.y * zoom,
+      }),
+    },
+  ];
+  let best: { zoom: number; view: View } | null = null;
+  for (const strip of strips) {
+    if (strip.room <= 0 || strip.span <= 0) {
+      continue;
+    }
+    const zoom = Math.min(view.zoom, strip.room / strip.span);
+    if (best === null || zoom > best.zoom) {
+      best = { zoom, view: strip.place(zoom) };
+    }
+  }
+  return best === null || best.zoom >= view.zoom ? view : best.view;
+}
+
+/** A free strip beside the note, and the view that sets the selection in it. */
+interface Strip {
+  /** The room the strip leaves along its axis, in screen units. */
+  room: number;
+  /** The selection's own span along that axis, in Scene units. */
+  span: number;
+  /** Where the view goes at `zoom`: flush against the note, its middle kept. */
+  place: (zoom: number) => View;
 }
 
 /**
