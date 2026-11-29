@@ -11,12 +11,11 @@
  */
 import { test } from '@e2e-dev/web';
 import { afterAll, expect } from 'e2e';
-import { NOTE, clickScene, drag, openEditor, savedFiles, settle } from './helpers.ts';
+import { NOTE, clickScene, drag, openEditor, savedFiles, savedScene, settle } from './helpers.ts';
 import type { Point, Ui, View } from './helpers.ts';
 import { livePage } from './cdp.ts';
 import { shot } from './pixels.ts';
 import type { Rect } from './pixels.ts';
-import { control } from './editor-shared.ts';
 import { removeTempFolders } from '../test/temp.ts';
 
 afterAll(removeTempFolders);
@@ -63,9 +62,6 @@ const LEFT: Rect = { x: 180, y: 430, width: 120, height: 150 };
 
 /** The tape's middle at the note's resting place: where a hand takes the note. */
 const TAPE: Point = { x: 1154, y: 195 };
-
-/** The note's title line at its resting place: a point on its paper that no button is. */
-const TITLE: Point = { x: 1150, y: 214 };
 
 /**
  * What the wash reads and what the note's paper over it reads. The note is not
@@ -175,13 +171,22 @@ test('a press on one of the note’s buttons is that button’s, however it wobb
   await browser.setViewport({ width: 1280, height: 800 });
   await openWash(ui);
 
-  // A person presses a row's own button and their hand slips: the press is the
-  // button's, and the note goes nowhere.
-  await control(ui, 'Weight: extra').hover();
+  // A person presses a row's own button and their hand slips: the wobble stays
+  // on the button's face and clears the slop a click allows, so the press is
+  // that button's pick, and the note goes nowhere. e2e's own locator has no
+  // point inside a node, so the slip is the page's.
+  const weight = livePage().getByRole('button', { name: 'Weight: extra' });
+  await weight.hover();
   await browser.mouse.down();
-  await browser.mouse.move(TITLE.x, TITLE.y);
+  await weight.hover({ position: { x: 5, y: 3 } });
+  await weight.hover({ position: { x: 11, y: 6 } });
   await browser.mouse.up();
   await settle(ui);
+
+  // The wobble did reach the button: the weight it names is the one the Scene
+  // keeps, so the press was no grip the note took from it.
+  const mark = (await savedScene(ui, 'wash.json')).elements.find((element) => element.id === 'mark');
+  expect(mark?.stroke?.width, 'the wobbled press picks the weight it names').toBe('extra');
   expect(await band(ui, RIGHT_EDGE), 'a press on a button is no grip on the note').toBeGreaterThan(PALED);
   expect(await keptPlace(ui), 'a press on a button keeps no place').toBeNull();
 });
