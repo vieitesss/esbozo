@@ -27,23 +27,13 @@ import type { Corner } from '../scene.js';
 import type { Point } from './geometry.js';
 import type { Hand } from './hand.js';
 
-/** How far the panel keeps from the editor's edges: the tape above it still shows. */
 const INSET = 12;
 
 export interface PointMenuOptions {
-  /** The panel the page's shell already holds, with its rows in it. */
   readonly root: HTMLElement;
-  /** The editor the menu opens in: the box it stays inside. */
   readonly inside: HTMLElement;
-  /** The canvas, whose handles the presses are on. */
   readonly canvas: SVGSVGElement;
-  /**
-   * Whether a secondary press may open a menu at all: a page that may only read
-   * opens none, and neither does one whose words are being typed, where the
-   * press means what it always did.
-   */
   readonly canOpen: () => boolean;
-  /** The Scene in hand: its Shaft lookup, picked Bend point, corner switch and removal. */
   readonly hand: Hand;
   /**
    * Whether the page still draws the Scene in hand: a mark the page painted for
@@ -51,30 +41,22 @@ export interface PointMenuOptions {
    * Scene's to give away.
    */
   readonly drawn: () => boolean;
-  /** Repaint the page after picking a Bend point or after a no-op menu action. */
   readonly refresh: () => void;
-  /** Shut the menu, through the stack that owns which note the page answers with. */
   readonly shut: () => void;
 }
 
-/** The row that switches the point's corner, and the one that removes it. */
 type Row = 'corner' | 'delete';
 
-/** The corner the other one, which is what the corner row offers. */
 function other(corner: Corner): Corner {
   return corner === 'round' ? 'sharp' : 'round';
 }
 
-/** What each corner is called, in the words its row carries. */
 const CORNER_NAMES: Record<Corner, string> = { round: 'Round corner', sharp: 'Sharp corner' };
 
 export class PointMenu {
   readonly #options: PointMenuOptions;
-  /** The rows this menu holds, in the order they are drawn: corner, then removal. */
   readonly #rows: ReadonlyMap<Row, HTMLButtonElement>;
-  /** The point the menu is drawn for, while it is the page's. */
   #bend: Bend | null = null;
-  /** Where the press that opened it put the pointer, until the panel is drawn there. */
   #at: Point | null = null;
 
   constructor(options: PointMenuOptions) {
@@ -87,15 +69,8 @@ export class PointMenu {
     options.root.addEventListener('click', this.#onClick);
   }
 
-  /**
-   * Take the press the menu opens on, and say whether it was the menu's: a
-   * secondary press on the handle a bend point draws, on a page that may open a
-   * menu at all. It picks the point and holds the place; the stack is what shows
-   * the note, and `reveal` is what draws it.
-   */
   press = (event: PointerEvent): boolean => {
     const target = event.target as Node | null;
-    // A press on the panel is the panel's own: a row runs on its own click.
     if (target === null || this.#options.root.contains(target)) {
       return false;
     }
@@ -103,10 +78,6 @@ export class PointMenu {
     if (!secondary || !this.#options.canOpen()) {
       return false;
     }
-    // A handle is the mark a point draws, so a dot — a press pulling a new point
-    // out of the ink — leaves the menu shut. A mark left over from the frame
-    // before is no handle either: the Scene may have given that index to another
-    // point, and a menu opened for it would act on a point no press aimed at.
     const point =
       this.#options.canvas.contains(target) && this.#options.drawn()
         ? (bendFromHandle(target, (id) => this.#options.hand.shaft(id))?.bend ?? null)
@@ -119,14 +90,11 @@ export class PointMenu {
     event.preventDefault();
     this.#bend = point;
     this.#at = { x: event.clientX, y: event.clientY };
-    // The point is the selection's before the panel is drawn, so the handle the
-    // menu opens over is painted the way the rows act on it.
     this.#options.hand.pickBend(point);
     this.#options.refresh();
     return true;
   };
 
-  /** The note is on top: draw the rows for the point and put the panel by the press. */
   reveal(): void {
     const { root, inside } = this.#options;
     const bend = this.#bend;
@@ -134,13 +102,9 @@ export class PointMenu {
     if (bend === null || at === null) {
       return;
     }
-    // The removal's own rule, so the row is disabled on exactly the points the
-    // key cannot remove.
     const shaft = this.#options.hand.shaft(bend.id);
     const removal = this.#rows.get('delete')!;
     removal.disabled = shaft === null || !mayRemove(shaft);
-    // The corner the point turns by today names the one its row offers: the
-    // other. A point the Scene no longer draws has neither to offer.
     const next = this.#switchTo(bend);
     const switchTo = this.#rows.get('corner')!;
     switchTo.disabled = next === null;
@@ -159,9 +123,6 @@ export class PointMenu {
       Math.round(Math.max(INSET, Math.min(want, room - size - INSET)));
     root.style.left = `${place((at.x - box.left) / scaleX, roomX, root.offsetWidth)}px`;
     root.style.top = `${place((at.y - box.top) / scaleY, roomY, root.offsetHeight)}px`;
-    // The menu opens on the row Enter ran when it was the only one — the removal
-    // — so that key goes on doing what it did. A point it cannot remove leaves no
-    // row holding the keys: the arrows are how that point's corner is reached.
     if (!removal.disabled) {
       removal.focus({ preventScroll: true });
       return;
@@ -169,11 +130,6 @@ export class PointMenu {
     root.focus({ preventScroll: true });
   }
 
-  /**
-   * The note is the page's no more. The point stays selected — a menu leaving is
-   * not a selection changing — and the keys went back with the note, through the
-   * stack that shut it.
-   */
   conceal(): void {
     this.#bend = null;
     this.#at = null;
@@ -205,7 +161,6 @@ export class PointMenu {
     }
   };
 
-  /** The row a node belongs to, or null where it belongs to no row of this menu. */
   #rowOf(target: Element | null): Row | null {
     const button = target?.closest('[role="menuitem"]') ?? null;
     for (const [row, node] of this.#rows) {
@@ -216,16 +171,10 @@ export class PointMenu {
     return null;
   }
 
-  /** The row that holds the keys, or null where the menu's panel holds them. */
   #held(): Row | null {
     return this.#rowOf(document.activeElement instanceof Element ? document.activeElement : null);
   }
 
-  /**
-   * Move the keys to the next row a person may run, by one and around the ends:
-   * a row the point cannot run is stepped over rather than focused, and a panel
-   * that holds the keys hands them to the first row the keys meet.
-   */
   #step(by: number): void {
     const runnable = [...this.#rows].filter(([, node]) => !node.disabled);
     if (runnable.length === 0) {
@@ -240,10 +189,6 @@ export class PointMenu {
     next?.[1].focus({ preventScroll: true });
   }
 
-  /**
-   * Run a row on the point the menu was opened on, and shut it first. The corner
-   * row switches the point to the corner it named; the removal takes the point.
-   */
   #run(row: Row): void {
     const bend = this.#bend;
     if (bend === null) {
@@ -262,7 +207,6 @@ export class PointMenu {
     }
   }
 
-  /** The corner the corner row switches the point to: the other one it turns by. */
   #switchTo(bend: Bend): Corner | null {
     const shaft = this.#options.hand.shaft(bend.id);
     const corner = shaft === null ? null : cornerAt(shaft, bend.index);

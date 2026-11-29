@@ -14,7 +14,6 @@ import type { End } from './snap.js';
 import { nextRoughness, styled } from './style.js';
 import type { StyleKey } from './style.js';
 
-/** How far a copy, a pasted Element or a duplicate lands from what it copies, in Scene units. */
 const COPY_OFFSET = { x: 16, y: 16 };
 
 /** The next Scene an edit makes, and the selection that goes with it. */
@@ -55,7 +54,6 @@ export function edited(
   };
 }
 
-/** Change the selected Elements' style, every pick arriving here. */
 export function restyled(
   scene: Scene,
   selection: readonly string[],
@@ -68,13 +66,6 @@ export function restyled(
   );
 }
 
-/**
- * Reorder, align or spread the selected Elements. Arrange asks for the bounds of
- * what it can move as it needs them, so Order measures nothing and the id index
- * is built only when something is measured at all. The bounds are the Renderer's
- * own, so an alignment lands where the drawing is rather than where a stored box
- * says: a Snapped end and a Label are measured, not guessed.
- */
 export function rearranged(
   scene: Scene,
   selection: readonly string[],
@@ -92,12 +83,6 @@ export function rearranged(
   );
 }
 
-/**
- * Move the selected Elements by a step: a Snapped end of a two-point shaft stays
- * on its target's outline, so the step moves that shaft's free end, its bends,
- * and nothing of the end that follows an Element. A nudge with nothing selected
- * asks for nothing.
- */
 export function nudged(
   scene: Scene,
   selection: readonly string[],
@@ -127,12 +112,6 @@ export function settled(scene: Scene, shown: ReadonlyMap<string, SceneElement>):
   );
 }
 
-/**
- * Settle a dragged end where the release put it: attached to `target` with the
- * Anchor of the outline point nearest it, or free over paper. The Snap switch,
- * the other end and every other Element are the Scene's — only this end's own
- * geometry and Snap are written.
- */
 export function ended(
   scene: Scene,
   shaft: ArrowOrLineElement,
@@ -144,11 +123,6 @@ export function ended(
   return settled(scene, new Map([[shaft.id, placed]]));
 }
 
-/**
- * Settle a dragged bend point where the release put it, and only that point: its
- * corner, every other bend and both ends — Snaps and Anchors included — stay the
- * Scene's.
- */
 export function bent(
   scene: Scene,
   shaft: ArrowOrLineElement,
@@ -158,12 +132,6 @@ export function bent(
   return settled(scene, new Map([[shaft.id, withBend(shaft, index, to)]]));
 }
 
-/**
- * Place a shaft's Label where a drag put it, and only the place: the words were
- * the gesture's to move and the ends the shaft is drawn by are the Scene's. The
- * place arrives as the drag showed it and is rounded where the Scene rounds
- * every number, so the place the ink showed is the place the file holds.
- */
 export function labelled(scene: Scene, placed: SceneElement): Edited | null {
   if (!isShaft(placed)) {
     return null;
@@ -180,11 +148,6 @@ export function labelled(scene: Scene, placed: SceneElement): Edited | null {
   );
 }
 
-/**
- * Add the Element a press drew, selected so it can be styled at once. A draw's
- * release lands nothing else: what the tool made is the one change, and the id
- * it drew under is the id the Scene keeps.
- */
 export function added(scene: Scene, element: SceneElement): Edited {
   return edited(scene, [...scene.elements, element], [element.id]);
 }
@@ -216,12 +179,6 @@ export function switched(
   return edited(scene, replaced(scene.elements, new Set([element.id]), () => next));
 }
 
-/**
- * Delete the Elements with these ids, as one step. Only the ids given go: a cut
- * that copied one Element deletes that Element, whatever the selection has
- * become while the clipboard took the copy. The selection keeps what it still
- * holds, so nothing names an Element the Scene no longer has.
- */
 export function deleted(
   scene: Scene,
   selection: readonly string[],
@@ -237,7 +194,6 @@ export function deleted(
   );
 }
 
-/** Where a fragment of these Elements lands, so a copy reads as a copy and stays on the page. */
 function landingOf(elements: readonly SceneElement[], landing: Landing): Point {
   const box = boxOf(elements, elementsById(elements), landing.layout);
   return box === null
@@ -245,10 +201,6 @@ function landingOf(elements: readonly SceneElement[], landing: Landing): Point {
     : landingOffset(box, landing.view, landing.viewport, COPY_OFFSET);
 }
 
-/**
- * Paste these Elements as one step, selected, so a paste can be moved at once.
- * A fragment of none asks for nothing.
- */
 export function pasted(
   scene: Scene,
   elements: readonly SceneElement[],
@@ -283,11 +235,6 @@ export function duplicated(
   return pasted(scene, fragment ?? [], landing);
 }
 
-/**
- * Switch one bend point to `corner`: the point's own corner, written where it
- * differs from the Element's own and left out where it is the same. The
- * selection stays as it was, keeping the picked bend point.
- */
 export function cornerSwitched(scene: Scene, bend: Bend, corner: Corner): Edited | null {
   const element = scene.elements.find((candidate) => candidate.id === bend.id);
   if (element === undefined || !isShaft(element)) {
@@ -297,10 +244,6 @@ export function cornerSwitched(scene: Scene, bend: Bend, corner: Corner): Edited
   return edited(scene, replaced(scene.elements, new Set([bend.id]), () => next));
 }
 
-/**
- * Remove one bend point if the shaft allows it; returns null when the shaft is
- * missing or the removal would leave a two-point self-loop.
- */
 export function bendRemoved(scene: Scene, bend: Bend): Edited | null {
   const element = scene.elements.find((candidate) => candidate.id === bend.id);
   if (element === undefined || !isShaft(element) || !mayRemove(element)) {
@@ -310,7 +253,6 @@ export function bendRemoved(scene: Scene, bend: Bend): Edited | null {
   return edited(scene, replaced(scene.elements, new Set([bend.id]), () => next));
 }
 
-/** Step the Scene-wide default roughness to the next level. */
 export function defaultRoughnessStepped(scene: Scene): Edited {
   const roughness = nextRoughness(scene.defaults.roughness);
   return {
