@@ -281,16 +281,17 @@ test('the Style menu fits a 1366×768 window beside the selection', async ({ age
   );
 });
 
-test('a selection too wide to pan clear of the note is zoomed out to fit beside it', async ({ agent, app, browser, screen }) => {
+test('a selection too wide to pan clear of the note is panned above or below it', async ({ agent, app, browser, screen }) => {
   const ui = { agent, app, browser, screen };
   await ui.browser.setViewport({ width: 1366, height: 768 });
   await openEditor(ui, { A: { 'wide.json': WIDE_SOURCE } }, 'wide.json');
 
-  // A bar wider than everything left of the note: panning cannot clear it.
+  // A bar wider than everything left of the note, so no pan to a side clears it:
+  // the shortest pan that does is the one above or below the note.
   await clickScene(ui, { x: 200, y: 80 }, [], WIDE_1366);
 
   await ui.agent.assert(
-    'one wide dark filled bar lies across the canvas and its right end stops clear of the pale paper note at the right edge: no part of the bar is hidden behind the note, and the bar is whole rather than cut off by the left side of the window',
+    'one wide dark filled bar lies across the canvas on the page above or below the pale paper note at the right edge: no part of the bar is hidden behind the note, and the bar is whole rather than cut off by the sides of the window',
     { vision: 'only' },
   );
 });

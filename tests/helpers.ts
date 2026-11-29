@@ -891,9 +891,10 @@ export const WIDE_SCENE = {
 export const WIDE_1366: View = { zoom: 1, panX: 83, panY: 299 };
 
 /**
- * One rectangle 15,000 units wide: too wide for the room the docked note leaves
- * at any zoom a person may reach by hand, so fitting it beside the note has to
- * go below the manual floor.
+ * One rectangle 15,000 units wide and 9,000 tall: too big for any pan to clear
+ * the note of, and wider than the room left of the note fits at any zoom a
+ * person may reach by hand, so fitting it beside the note has to go below the
+ * manual floor.
  */
 export const LONG_SCENE = {
   version: 1,
@@ -906,14 +907,14 @@ export const LONG_SCENE = {
       x: 40,
       y: 40,
       width: 15000,
-      height: 400,
+      height: 9000,
       fill: { kind: 'solid', grey: 6 },
     },
   ],
 };
 
 /** The view `LONG_SCENE` lands in at 1366×768: the page fitted at the manual floor. */
-export const LONG_1366: View = { zoom: 0.1, panX: -71, panY: 360 };
+export const LONG_1366: View = { zoom: 0.1, panX: -71, panY: -70 };
 
 /**
  * Three boxes on one row, the two outer ones under where the note docks. The
