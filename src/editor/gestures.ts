@@ -201,7 +201,7 @@ interface GestureHost {
   readonly board: HTMLElement;
   readonly canvas: SVGSVGElement;
   readonly menu: HTMLElement;
-  /** The tool rail: the page's chrome, so a press on it is no press on the board (D5). */
+  /** The tool rail: the page's chrome, so a press on it is no press on the board (#29 D5). */
   readonly rail: HTMLElement;
 
   readonly hand: Hand;
@@ -966,7 +966,7 @@ export class Gestures {
       // A press beside the canvas — a note, the page around it — is not the next
       // point of the shaft in hand: the place ends at its last point before that
       // press edits anything. The rail is the one press that is not the board's at
-      // all (D5): the shaft keeps the points it has, and it is the tile's own
+      // all (#29 D5): the shaft keeps the points it has, and it is the tile's own
       // click, picking a tool, that ends the place.
       if (!this.#host.rail.contains(event.target as Node | null)) {
         this.finishPlacing();
