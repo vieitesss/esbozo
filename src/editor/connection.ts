@@ -7,46 +7,30 @@ import { pickFolder } from './files.js';
 import type { SceneFolder } from './files.js';
 import type { SceneFiles } from './paint.js';
 
-/** Where the open Scene saves: the folder and the name it was opened from. */
 export interface SaveTarget {
   readonly folder: SceneFolder;
   readonly name: string;
 }
 
-/** What the status line says about the writes. */
 export type SavedState = 'idle' | 'saving' | 'saved' | 'new' | 'failed';
 
-/**
- * What the connection asks of the editor, and the one place an answer about a
- * Scene becomes the page's Scene again. Every call arrives after the token that
- * asked for it was checked.
- */
 interface ConnectionHost {
-  /** The element the page's font and its folder are asked about. */
   readonly element: HTMLElement;
   /**
    * The page holds another Scene: show it, name where it saves, and say what the
    * open made of it. The word comes with the Scene because the page hangs its
    * rail against the status corner, and the corner is as tall as that word: a
    * page that placed the rail before the word arrived would hang it over the
-   * save message its own open wrote, or over the room a vanished error left (O2).
+   * save message its own open wrote, or over the room a vanished error left (#29 O2).
    */
   show(scene: Scene, target: SaveTarget, status: SavedState): void;
-  /** The page holds no Scene any more: half an edit, a selection, a history. */
   forget(): void;
-  /** A connection has a Scene to start on: its defaults, a fitted view, one frame. */
   start(): void;
-  /** Say what this page may do with the Scene in hand, and drop what it may not. */
   mode(readOnly: boolean): void;
-  /** A measurement arrived: every drawing keyed on the last one is stale. */
   measure(): void;
-  /** The status line's word for what the writes are doing. */
   status(state: SavedState, detail?: string): void;
-  /** List the browsed folder's Scenes in the note. */
   note(): Promise<void>;
-  /** The page's folder is the one it serves: the Scenes button lists it. */
   served(): void;
-  /** A Scene's file and its SVG, assembled after the frame that is already due. */
   files(scene: Scene): Promise<SceneFiles>;
 }
 
@@ -76,18 +60,12 @@ export type FontSource = (element: HTMLElement) => Promise<PageFont>;
  */
 export type FolderSource = (element: HTMLElement) => Promise<SceneFolder | null>;
 
-/** The frame that is already due: a save waits for it, so the task that asked ends first. */
 function nextFrame(): Promise<void> {
   return new Promise((resolve) => {
     requestAnimationFrame(() => resolve());
   });
 }
 
-/**
- * What measures nothing, for the moment between connecting and reading the
- * page's font. Nothing is painted with it: the element starts drawing once it
- * has the measurement it draws with.
- */
 function unmeasured(): Layout {
   const none: Metrics = { advance: () => 0, lineHeight: () => 0, inkCentre: () => 0 };
   return createLayout({ family: '', metrics: none });
@@ -95,45 +73,17 @@ function unmeasured(): Layout {
 
 export class Connection {
   readonly #host: ConnectionHost;
-  /** The page's font, as the page gets it: one measurement per element. */
   readonly #fonts: FontSource;
-  /** Where a folder of Scenes comes from: `ez serve`'s, or the page's own. */
   readonly #folder: FolderSource;
-  /**
-   * The page's font, measured: every Text and Label is placed with it. It is
-   * empty until the page's font arrives, and nothing is drawn with it before
-   * then: the element starts drawing once it has the measurement.
-   */
   #font = { layout: unmeasured(), family: '' };
-  /** True once the page's font is measured and the editor is drawing. */
   #ready = false;
-  /**
-   * Which connection the element is on: a change of `scene` or `save` makes a
-   * new one, and a read or a write that answers for an older number is dropped,
-   * never drawn.
-   */
   #token = 0;
-  /**
-   * Which request for the page's font is the current one. It is a number of its
-   * own, because a font is the drawing's, not the Scene's: a font that is slow,
-   * or missing, never speaks for the Scene a connection is opening.
-   */
   #fontRequest = 0;
-  /**
-   * Which request to open a Scene is the current one. It is a number of its own,
-   * because two opens share a connection: a read that answers for an open a
-   * later one superseded is dropped, whatever its connection.
-   */
   #openRequest = 0;
-  /** The Scene this connection opened, once one is open: where its writes go. */
   #target: SaveTarget | null = null;
-  /** True once a save was refused with `403`: this page may not write any more. */
   #refused = false;
-  /** The folder the Scenes note lists. Browsing it never moves the save target. */
   #browsed: SceneFolder | null = null;
-  /** True when the page is served by `ez serve`, so its folder needs no picker. */
   #served = false;
-  /** The writes in order; the number each answers with is whether it landed. */
   #saveQueue: Promise<unknown> = Promise.resolve();
 
   constructor(fonts: FontSource, folder: FolderSource, host: ConnectionHost) {
@@ -142,37 +92,30 @@ export class Connection {
     this.#host = host;
   }
 
-  /** The font the page draws with, which a fitted view and every Element are measured against. */
   get layout(): Layout {
     return this.#font.layout;
   }
 
-  /** The family that font is drawn as, which an exported SVG is resolved in. */
   get family(): string {
     return this.#font.family;
   }
 
-  /** True once the page's font is measured and the editor is drawing. */
   get ready(): boolean {
     return this.#ready;
   }
 
-  /** Which connection is in hand: a clipboard answer speaks only for this one. */
   get token(): number {
     return this.#token;
   }
 
-  /** The Scene this page opened, or null before one is open. */
   get target(): SaveTarget | null {
     return this.#target;
   }
 
-  /** The folder the Scenes note lists, or null before the page has one. */
   get browsed(): SceneFolder | null {
     return this.#browsed;
   }
 
-  /** True when the page is served by `ez serve`, so its folder needs no picker. */
   get served(): boolean {
     return this.#served;
   }
@@ -193,16 +136,9 @@ export class Connection {
     );
   }
 
-  /**
-   * Bring the element up on the attributes it names now: the page's font, then
-   * the folder and the Scene it holds. The first connect runs this, and so does
-   * every change of `scene` or `save`. A font already measured carries a new
-   * connection at once, so a change of Scene never waits on the page's font.
-   */
   async connect(): Promise<void> {
     const token = ++this.#token;
     if (!this.#ready && !(await this.#readFont())) {
-      // No measurement means nothing can be placed: the status line says why.
       return;
     }
     if (token !== this.#token) {
@@ -212,8 +148,6 @@ export class Connection {
     await this.#joinFolder(token);
   }
 
-  /** Draw the Scene in hand in the font the page names now: `font` alone, and
-   * only the drawing. A font that will not load changes nothing at all. */
   async remeasure(): Promise<void> {
     if (!(await this.#readFont())) {
       return;
@@ -221,11 +155,6 @@ export class Connection {
     this.#host.start();
   }
 
-  /**
-   * Let go of the connection in hand: the Scene it opened, the folder it
-   * browsed, the writes it has not landed and any refusal it earned. The read
-   * still on its way is dropped where it lands.
-   */
   reset(): void {
     this.#token++;
     this.#target = null;
@@ -235,7 +164,6 @@ export class Connection {
     this.#host.forget();
   }
 
-  /** Ask for a folder and list the Scenes in it, without moving the save target. */
   async pick(): Promise<void> {
     try {
       const folder = await pickFolder();
@@ -256,14 +184,8 @@ export class Connection {
    * says so, and the first edit is what writes it — unless a person asked for
    * it by name, which makes it a Scene there and then. A Scene that will not
    * load leaves nothing writable, so a failed open is never a write.
-   *
-   * A read is bound to the connection that asked for it and to the open that
-   * asked: an answer for a Scene the page has moved away from, or for one a
-   * later open has superseded, is dropped, not drawn.
    */
   async open(name: string, options: { create?: boolean } = {}, bound = this.#token): Promise<void> {
-    // Every open supersedes the ones before it on this connection: only the
-    // newest one may show a Scene, move the target or speak in the status line.
     const request = ++this.#openRequest;
     const folder = this.#browsed;
     if (folder === null) {
@@ -289,7 +211,6 @@ export class Connection {
       return;
     }
     if (source === null) {
-      // A new Scene takes its title from the file name: `flow.esbozo` opens as "flow".
       const scene = emptyScene(sceneStem(name) || 'Scene');
       if (options.create === true) {
         // A person asked for this name, so it is a Scene now, SVG and all. Only
@@ -310,7 +231,6 @@ export class Connection {
       this.#host.status('failed', `${name}: ${message}`);
       return;
     }
-    // A read-only folder saved nothing: the status bar says only that.
     this.#load(parsed.scene, { folder, name }, folder.readOnly ? 'idle' : 'saved');
   }
 
@@ -338,16 +258,10 @@ export class Connection {
     }
   }
 
-  /**
-   * Read the page's font, and take it if it is still the font the page names. A
-   * font that will not load leaves the face and the metrics that did, with the
-   * reason in the status line: it is never a reason to let go of a Scene.
-   */
   async #readFont(): Promise<boolean> {
     const request = ++this.#fontRequest;
     const font = await this.#fontOf();
     if (request !== this.#fontRequest) {
-      // A newer request answers for this page: this one is not its font.
       return false;
     }
     if (!font.ok) {
@@ -358,29 +272,17 @@ export class Connection {
     return true;
   }
 
-  /**
-   * Take the measurement: the face those metrics were read from, the metrics,
-   * and the editor listening and ready to draw. Nothing is painted here, so a
-   * caller can fit the view first.
-   */
   #adopt(font: Extract<PageFont, { ok: true }>): void {
     font.face?.();
     this.#font = { layout: font.layout, family: font.family };
     this.#ready = true;
-    // Labels break with the measurement: what was drawn with the old one is not
-    // the same drawing any more.
     this.#host.measure();
   }
 
-  /**
-   * Whether an answer still speaks for this page: the connection it was asked on
-   * is the one in hand, and no open has superseded the one that asked.
-   */
   #current(bound: number, request: number): boolean {
     return bound === this.#token && request === this.#openRequest;
   }
 
-  /** The page's font, with a source that will not answer reported as the problem it is. */
   async #fontOf(): Promise<PageFont> {
     try {
       return await this.#fonts(this.#host.element);
@@ -389,11 +291,6 @@ export class Connection {
     }
   }
 
-  /**
-   * Join the folder the page hands this element: `ez serve`'s, or the single
-   * Scene its attributes name. It lists what it holds and opens the first. A
-   * static page gets `null` and keeps its Open folder button.
-   */
   async #joinFolder(token: number): Promise<void> {
     let folder: SceneFolder | null;
     try {
@@ -408,14 +305,11 @@ export class Connection {
       return;
     }
     if (folder === null) {
-      // A page with no folder to join keeps its picker, and has nothing to open.
       return;
     }
     this.#served = true;
     this.#browsed = folder;
     this.#host.served();
-    // The folder's own read-only and a refusal earned before this join are the
-    // one answer to what the page may do, and the page is told it once.
     this.#host.mode(folder.readOnly || this.#refused);
     let names: string[];
     try {
@@ -429,8 +323,6 @@ export class Connection {
     if (token !== this.#token) {
       return;
     }
-    // A folder of Scenes opens its first; the bundle's folder holds the one
-    // Scene its attributes name, so that is the one it opens.
     const first = names[0];
     if (first === undefined) {
       await this.#host.note();
@@ -439,29 +331,19 @@ export class Connection {
     await this.open(first, {}, token);
   }
 
-  /** A Scene to show, the destination its writes go to from now on, and what the open made of it. */
   #load(scene: Scene, target: SaveTarget, status: SavedState): void {
     this.#target = target;
     this.#host.show(scene, target, status);
   }
 
-  /** One write of one Scene, assembled after the frame that is already due. */
   async #writeScene(target: SaveTarget, scene: Scene): Promise<boolean> {
     await nextFrame();
     const files = await this.#host.files(scene);
     return this.#write(target, files.json, files.svg);
   }
 
-  /**
-   * One write, to the Scene it was queued for. Its answer speaks for this page
-   * only: the destination has to be the Scene in hand now, or it is an old
-   * connection's answer and changes nothing — no `403` made read-only here, no
-   * words about a Scene the page has moved away from.
-   */
   async #write(target: SaveTarget, sceneSource: string, svgSource: string): Promise<boolean> {
     if (this.#refused || target.folder.readOnly) {
-      // A refusal, or write access that ended, stops the writes already queued
-      // behind it: a page that may only read does not ask again per edit.
       return false;
     }
     try {

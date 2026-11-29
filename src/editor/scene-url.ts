@@ -18,11 +18,8 @@ import { DEFAULT_SCENE_FILE_NAME } from '../paths.js';
 import { Refusal } from '../scenes-api.js';
 import type { SceneWrite } from '../scenes-api.js';
 
-/** The two URLs the element's attributes name: where the Scene is read, and where it is written. */
 export interface SceneEndpoints {
-  /** A URL a GET answers the Scene's source on. */
   readonly scene: string;
-  /** A URL a PUT takes `{ scene, svg }` on, or `null` when the page may only read. */
   readonly save: string | null;
 }
 
@@ -37,7 +34,6 @@ export interface SceneEndpoints {
  */
 export function sceneFolder(endpoints: SceneEndpoints): SceneFolder {
   return {
-    // The Scene's own host, so the status line says where what it shows came from.
     get name(): string {
       return hostOf(endpoints.scene);
     },
@@ -68,8 +64,6 @@ export function sceneFolder(endpoints: SceneEndpoints): SceneFolder {
     async write(name: string, scene: string, svg: string): Promise<void> {
       const { save } = endpoints;
       if (save === null) {
-        // The editor asks `readOnly` before it writes, so this is the page
-        // being told to write where nothing may be written.
         throw new Error('this page has no save URL: it may only read');
       }
       const body: SceneWrite = { scene, svg };
@@ -112,7 +106,6 @@ export function enqueueWrite<T>(key: unknown, run: () => Promise<T> | T): Promis
     () => undefined,
   );
   writes.set(key, settled);
-  // Nothing is left holding a destination nobody is writing to any more.
   void settled.then(() => {
     if (writes.get(key) === settled) {
       writes.delete(key);
@@ -121,7 +114,6 @@ export function enqueueWrite<T>(key: unknown, run: () => Promise<T> | T): Promis
   return sending;
 }
 
-/** One request, with a server that is not there reported as the problem it is. */
 async function ask(url: string, init: RequestInit): Promise<Response> {
   try {
     return await fetch(url, init);
@@ -130,7 +122,6 @@ async function ask(url: string, init: RequestInit): Promise<Response> {
   }
 }
 
-/** The Scene's file name, as the status line names it: the last segment of the URL. */
 function fileNameOf(url: string): string {
   const path = url.split(/[?#]/)[0] ?? '';
   const last = path.split('/').filter((segment) => segment !== '').pop();
@@ -145,7 +136,6 @@ function decodeName(segment: string): string {
   }
 }
 
-/** The host the Scene comes from, so an embedded editor can say where it read it. */
 function hostOf(url: string): string {
   try {
     return new URL(url, document.baseURI).host;

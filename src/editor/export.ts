@@ -34,25 +34,17 @@ import type { Scene } from '../scene.js';
 /** One pixel per Scene unit: what `ez png` draws at, so a PNG is the CLI's size. */
 const SCALE = 1;
 
-/** The colours the page's stylesheet declares for the theme, before any mixing. */
 const COLOURS = ['--ink', '--paper', '--muted'] as const;
 type ColourVariable = (typeof COLOURS)[number];
 
 export interface PngExport {
   readonly scene: Scene;
-  /** The page's measurement, so the words break where the saved SVG breaks them. */
   readonly layout: Layout;
-  /** The family the page's CSS names, and the one the outlined SVG is resolved in. */
   readonly family: string;
   readonly theme: Theme;
-  /** The Scene's own file name, which the too-large message's CLI command names. */
   readonly file: string;
 }
 
-/**
- * Draw the Scene as a PNG and hand it to the download: `<stem>.<theme>.png`,
- * the same name `ez png` gives the same Scene and theme.
- */
 export async function exportPng(options: PngExport): Promise<void> {
   const page = pageVariables(options.theme);
   const variables: Variables = { ...page, '--font-hand': options.family };
@@ -73,13 +65,8 @@ export async function exportPng(options: PngExport): Promise<void> {
   download(drawing, pngFileName(options.file, options.theme));
 }
 
-/** A page a canvas of this browser cannot hold at 1:1, so the CLI draws it. */
 class TooBigForCanvas extends Error {}
 
-/**
- * The plain reason a page cannot come out of this one: its size, and the CLI
- * command that draws it at 1:1 instead.
- */
 function tooBig(options: PngExport, page: { width: number; height: number }): TooBigForCanvas {
   return new TooBigForCanvas(
     `${options.file} is ${page.width}×${page.height}: too big for this page to draw ` +
@@ -118,7 +105,6 @@ function pageVariables(theme: Theme): Readonly<Record<ColourVariable, string>> {
   return { '--ink': ink, '--paper': paper, '--muted': muted };
 }
 
-/** What the stylesheet declares for the theme, as the root reads it. */
 function declaredColours(theme: Theme): Readonly<Record<ColourVariable, string>> {
   const root = document.documentElement;
   const chosen = root.dataset['theme'];
@@ -136,7 +122,6 @@ function declaredColours(theme: Theme): Readonly<Record<ColourVariable, string>>
   }
 }
 
-/** One declared colour as `rgb()`, or the plain reason it is not one. */
 function resolvedColour(name: ColourVariable, variables: Variables): string {
   const resolved = resolveVariables(variables[name] ?? '', variables);
   if (!resolved.ok) {
@@ -182,7 +167,6 @@ async function rasterise(
       if (context === null) {
         throw tooBig(options, page);
       }
-      // The SVG carries the drawing, not the page: the paper is the canvas's.
       context.fillStyle = paper;
       context.fillRect(0, 0, width, height);
       context.drawImage(image, 0, 0, width, height);
@@ -203,7 +187,6 @@ async function rasterise(
   }
 }
 
-/** The page the SVG draws into, in Scene units: the size the Renderer wrote. */
 function sizeOf(svg: string): { width: number; height: number } {
   const width = Number(/\bwidth="([\d.]+)"/.exec(svg)?.[1]);
   const height = Number(/\bheight="([\d.]+)"/.exec(svg)?.[1]);
@@ -213,7 +196,6 @@ function sizeOf(svg: string): { width: number; height: number } {
   return { width, height };
 }
 
-/** Hand the PNG to the browser's download, under the name `ez png` would give it. */
 function download(blob: Blob, fileName: string): void {
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');

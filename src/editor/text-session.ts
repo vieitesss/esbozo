@@ -32,10 +32,8 @@
  */
 import type { Box } from './geometry.js';
 
-/** The keys whose caret walks the lines the words are drawn on. */
 export type LineKey = 'up' | 'down' | 'home' | 'end';
 
-/** The key a `KeyboardEvent` names, when it is one of those. */
 const LINE_KEYS: Record<string, LineKey | undefined> = {
   ArrowUp: 'up',
   ArrowDown: 'down',
@@ -43,11 +41,8 @@ const LINE_KEYS: Record<string, LineKey | undefined> = {
   End: 'end',
 };
 
-/** What the field holds now: the words, the caret, the selection and a preedit still open. */
 export interface TextSessionState {
-  /** The field's value, exactly as typed: the words before the Scene trims them. */
   readonly words: string;
-  /** Where the caret is, and where the selection ends, as offsets into `words`. */
   readonly start: number;
   readonly end: number;
   /**
@@ -64,15 +59,10 @@ export interface TextSessionState {
 }
 
 interface TextSessionOptions {
-  /** Where the field is put: the editor, above the canvas. */
   readonly host: HTMLElement;
-  /** What the field holds, as it is called: "Label" or "Text". */
   readonly name: string;
-  /** The words it opens with, and where the caret goes: after them. */
   readonly words: string;
-  /** Called with the words as typed, on every keystroke, so the page can draw them. */
   readonly typed?: (words: string) => void;
-  /** Called whenever what the field holds or where its caret is changes, so the page can draw it. */
   readonly moved?: () => void;
   /**
    * Where a key that walks the lines the words are drawn on puts the caret, as
@@ -84,7 +74,6 @@ interface TextSessionOptions {
   readonly line?: (key: LineKey, state: TextSessionState) => number | null;
   /** Called once, with the field's value as it stands, untrimmed: true when the words may land. */
   readonly commit: (words: string) => boolean;
-  /** Called once the session is over, by any way out: the caller drops what it drew. */
   readonly ended: () => void;
   /** Called on close when the field held focus, so an embedded editor can reclaim it. */
   readonly refocus?: (() => void) | undefined;
@@ -98,15 +87,8 @@ export class TextSession {
   readonly #ended: () => void;
   readonly #refocus: (() => void) | undefined;
   #open = true;
-  /** True while an input method is composing: the value holds a preedit, not words yet. */
   #composing = false;
-  /** What the field held before the composition started: the words a finish would keep. */
   #confirmed = '';
-  /**
-   * The run of the value the open composition took over when it started. What
-   * the value holds beyond the rest of it is the preedit, wherever the input
-   * method's own caret happens to be inside it.
-   */
   #composed = { from: 0, to: 0 };
 
   constructor(options: TextSessionOptions) {
@@ -143,13 +125,10 @@ export class TextSession {
     this.#refocus = refocus;
     host.append(input);
     input.focus({ preventScroll: true });
-    // The caret goes after the words, where a person adding to them looks for it.
     input.setSelectionRange(input.value.length, input.value.length);
-    // The page draws the caret from the first frame, not from the first key.
     this.#moved();
   }
 
-  /** What the field holds now: the words, the caret and the selection in them, and any preedit. */
   state(): TextSessionState {
     const input = this.#input;
     return {
@@ -236,12 +215,10 @@ export class TextSession {
     return true;
   }
 
-  /** Give up on the words: the field goes and the caller keeps the Scene it had. */
   discard(): void {
     this.#close();
   }
 
-  /** The one way out: the field goes, and the caller hears it once, whichever way it was. */
   #close(): void {
     if (!this.#open) {
       return;
@@ -294,8 +271,6 @@ export class TextSession {
     }
     if (event.key === 'Escape') {
       event.preventDefault();
-      // Escape leaves the words when they cannot land: refused words are the
-      // one thing a person must still be able to walk away from.
       if (!this.finish()) {
         this.discard();
       }
@@ -313,10 +288,6 @@ export class TextSession {
     }
   };
 
-  /**
-   * Where a line key takes the caret among the drawn lines, asked of the caller
-   * that laid them out; false when the key is the field's own after all.
-   */
   #keydownLine(event: KeyboardEvent): boolean {
     const key = LINE_KEYS[event.key];
     if (key === undefined || this.#line === null) {
@@ -352,8 +323,6 @@ export class TextSession {
         this.discard();
         return;
       }
-      // Words the Scene refused keep the field, so the person can fix them: the
-      // focus goes back to what they were typing.
       if (!this.finish()) {
         this.#input.focus({ preventScroll: true });
       }
