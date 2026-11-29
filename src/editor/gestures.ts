@@ -1232,6 +1232,8 @@ export class Gestures {
       }
     }
 
+    // The gesture is over before it settles: what the page shows while a kind
+    // settles is the Scene it is about to change, never the preview it drew.
     this.#drag = null;
     this.#drag = entryOf(drag).settle(drag, event, this.#run);
   };
