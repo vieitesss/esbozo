@@ -579,8 +579,12 @@ esbozo-editor .style-note {
   left: var(--note-left);
   top: var(--note-top);
   transform: rotate(-0.45deg);
+  display: flex;
+  flex-direction: column;
   width: 220px;
-  max-height: calc(100vh - 44px);
+  /* Capped by the editor's own box, not the window's: an embedded editor is
+     shorter than the page it sits on, and the note may not run past its edge. */
+  max-height: calc(100% - 44px);
   padding: 12px 13px;
   background: color-mix(in srgb, var(--paper) 96%, var(--ink));
   border: 1px solid var(--line-strong);
@@ -608,17 +612,21 @@ esbozo-editor .style-note .grip {
 esbozo-editor .style-note[data-held],
 esbozo-editor .style-note[data-held] .grip { cursor: grabbing; }
 
-@media (max-height: 500px) {
-  esbozo-editor .style-note { overflow-y: auto; }
-  esbozo-editor .style-note::before { display: none; }
-}
-
 esbozo-editor .style-note .head {
   display: flex;
   flex-wrap: nowrap;
   align-items: center;
   gap: 5px 4px;
+  flex: 0 0 auto;
   margin-bottom: 8px;
+}
+
+/* The rows scroll inside the note's border whenever the cap cannot show them:
+   the note keeps every row it has, and none of them reaches past the paper. */
+esbozo-editor .style-note .rows {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
 }
 
 esbozo-editor .style-note .head b { flex: 0 0 auto; font-family: var(--font-hand); font-weight: 400; font-size: 15px; }

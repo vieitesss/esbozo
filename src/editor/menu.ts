@@ -1,5 +1,6 @@
 /**
- * The Style menu: a note taped to the right edge of the page.
+ * The Style note: what the selection's style, order and lining up are, on a note
+ * a person drags anywhere on the page by its tape, its title or its paper.
  *
  * One function returns the note's markup for a selection, and the editor swaps
  * it in when the selection or its style changes. Buttons carry what they do in
@@ -18,9 +19,12 @@
  * buttons, and the rows are grouped into the Element's look, its words, Snap,
  * and one ruled group of Line up and Spread, so a whole selection's controls fit
  * a 768px-high window. Order sits in the header, beside the name of what is
- * selected. A group only shows the controls every selected Element can use, and
- * a row whose Elements share no value says `mixed`. A button whose action has
- * nothing it can move is offered disabled, rather than silently saving nothing.
+ * selected: the title, the four Order buttons and the id are one line at 220px.
+ * The rows are one box of their own, which scrolls when the window is too short
+ * to show them, so the note never hangs a row past its border. A group only
+ * shows the controls every selected Element can use, and a row whose Elements
+ * share no value says `mixed`. A button whose action has nothing it can move is
+ * offered disabled, rather than silently saving nothing.
  */
 import { greyColour } from '../renderer.js';
 import type { ArrowOrLineElement, Element } from '../scene.js';
@@ -48,7 +52,17 @@ export function styleNote(elements: readonly Element[]): string {
   if (elements.length === 0) {
     return '';
   }
-  return `${GRIP}${head(elements)}${styleRows(elements)}${snapRows(elements)}${lineUpRows(elements)}`;
+  return `${GRIP}${head(elements)}${rows(elements)}`;
+}
+
+/**
+ * The note's rows, in one box: the note caps its own height, so a window too
+ * short to show every row scrolls this box rather than hanging the last rows
+ * past the note's border. The header stays above it, so what is selected and its
+ * Order buttons are always on the paper.
+ */
+function rows(elements: readonly Element[]): string {
+  return `<div class="rows">${styleRows(elements)}${snapRows(elements)}${lineUpRows(elements)}</div>`;
 }
 
 /**
@@ -59,8 +73,8 @@ export function styleNote(elements: readonly Element[]): string {
 const GRIP = '<span class="grip" aria-hidden="true"></span>';
 
 /**
- * What is selected, the Order buttons, and the id of the one Element: the name
- * on its own line, the layers beside the id under it. Order always has the
+ * What is selected, the Order buttons, and the id of the one Element: the title,
+ * the four Order buttons and the id, on one line at 220px. Order always has the
  * selection it needs, so the header carries its buttons rather than a row.
  */
 function head(elements: readonly Element[]): string {
