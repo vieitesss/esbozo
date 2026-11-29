@@ -3,7 +3,11 @@ import { mkdtemp, readdir, rm } from 'node:fs/promises';
 import { constants, tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-/** The names `test/temp.ts` makes. */
+/**
+ * The names `test/temp.ts` makes. Only `esbozo*` names are ours: Chromium and
+ * the e2e runner write their own entries in the folder, and those are theirs to
+ * leave.
+ */
 const OURS = 'esbozo';
 
 /**
