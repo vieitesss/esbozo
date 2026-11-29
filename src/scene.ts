@@ -1,102 +1,10 @@
 /**
  * Scene: the schema, its parsing and its serialising.
  *
- * A Scene is a JSON object. `version` is the schema version, `title` is the
- * accessible name used in the SVG, `defaults` holds Scene-wide style, and
- * `elements` holds an ordered Element list whose order is layer order.
- *
- * {
- *   "version": 1,
- *   "title": "Two boxes",                           // optional
- *   "defaults": {                                   // every field optional
- *     "roughness": 1,
- *     "stroke": { "width": "bold", "style": "solid" },
- *     "fill": { "kind": "none", "grey": 2 },
- *     "tone": "ink",
- *     "corners": "sharp",
- *     "fontSize": "M"
- *   },
- *   "elements": [
- *     {
- *       "id": "a",                                  // required, stable
- *       "type": "rectangle",                        // or ellipse, diamond
- *       "x": 40, "y": 40, "width": 120, "height": 80,
- *       "roughness": 1,                             // 0 architect, 1 artist, 2 cartoonist
- *       "seed": 1234,                               // optional: defaults to the id hash
- *       "stroke": { "width": "bold", "style": "solid" },
- *       "fill": { "kind": "hachure", "grey": 2 },   // kind: none | solid | hachure | cross-hatch
- *       "tone": "ink",                              // ink | muted
- *       "corners": "sharp",                         // sharp | round: outlines and bend points
- *       "fontSize": "M",                            // S | M | L | XL
- *       "label": "Orders and invoices"              // optional: wraps inside the box
- *     },
- *     {
- *       "id": "b",
- *       "type": "arrow",                            // or line
- *       "points": [                                 // two or more points
- *         { "x": 40, "y": 40 },
- *         { "x": 120, "y": 60, "corner": "round" },  // a bend point: sharp | round
- *         { "x": 200, "y": 140, "snap": "a" }        // Snap target: an Element id
- *       ],
- *       "heads": { "start": "none", "end": "arrow" }, // none | arrow | dot | bar
- *       "label": "then",                           // optional: sits on the shaft
- *       "labelAt": { "t": 0.5, "offset": 12 }       // optional: where on the shaft
- *     },
- *     {
- *       "id": "c",
- *       "type": "text",
- *       "x": 40, "y": 200,
- *       "content": "Free-standing Text",            // newlines are line breaks
- *       "fontSize": "L",
- *       "textAlign": "left"                         // left | center | right
- *     }
- *   ]
- * }
- *
- * Parse returns either a Scene or the problems with the Element that caused
- * them. Every parsed Scene is fully resolved: each Element carries its own
- * roughness, seed and style, so later stages never re-read the defaults. A
- * Snap target must exist and must be a rectangle, ellipse or diamond; its end
- * is resolved by the Renderer, because that needs the whole Scene.
- *
- * Roughness, stroke, fill, tone and corners draw. Text and Labels draw with
- * tone, font size and text alignment. A `textAlign` written on the Element, or
- * in the Scene `defaults`, is the alignment of both; when neither writes one, a
- * Label centres in the Element it belongs to and a Text keeps the left edge its
- * `x` places, which is the edge an author aligns words to. Nothing is filled
- * unless the Scene asks: `fill` defaults to none. Fill applies to closed
- * outlines: an arrow or line is a stroke, so it has no fill. `corners` rounds
- * the vertices of a rectangle or a diamond, and it is the corner a middle point
- * of an arrow or line bends by unless that point writes its own `corner`; an
- * ellipse has no corners, so it ignores the field.
- *
- * An arrow or line draws through two or more points: the first and the last are
- * its ends, and every point between them is a bend point. Only an end may carry
- * a `snap`, and only a bend point may carry a `corner`, so a Scene that writes
- * one where it does not belong is refused rather than quietly ignored. Two
- * ends may Snap to one Element once the shaft has a bend point to reach its
- * outline by; a shaft of two points cannot, because it has no second direction
- * to aim along.
- *
- * A Label is words that belong to an Element and wrap inside it: a rectangle,
- * ellipse, diamond, arrow or line carries one optional Label, and a Text is
- * only words, so it has `content` and no Label. Where a Label sits and whether
- * it fits is Layout's question: the Scene keeps the words, and the drawing and
- * `ez check` measure them with the same font. An arrow or line may also write
- * `labelAt`: `t` is how far along the drawn shaft its Label sits, and `offset`
- * is a signed distance to one side, so a shaft's words need not stay where
- * Layout puts them. Only a shaft has one; where a shaft Label sits over its own
- * shaft, the Renderer cuts that shaft open so the words stay legible.
- *
- * Geometry is rounded to whole pixels in one place, `canonicalScene`: parsing,
- * serialising, hashing and drawing all go through it, so a Scene mutated in
- * memory (the editor assigns `x = 40.2`) saves, hashes and draws as the Scene
- * that reopens. Characters XML cannot represent are rejected here, because the
- * title and the Text content end up in the SVG.
- *
- * The values and ranges below are the schema's, and they are exported: the
- * Style note offers exactly what a Scene may hold and keeps only the words a
- * person reads, so a control can never save a value the file would reject.
+ * Every parsed Scene is fully resolved: each Element carries its own roughness,
+ * seed and style, so later stages never re-read the defaults. Canonical geometry
+ * is rounded in one place, `canonicalScene`, which parsing, serialising, hashing
+ * and drawing all go through.
  */
 import { anchorPoint, writtenFraction } from './geometry.js';
 import { sha256, sha256Hex } from './sha256.js';
@@ -175,18 +83,12 @@ export interface Point {
    * Only an end that Snaps to an Element carries one.
    */
   anchor?: Anchor;
-  /**
-   * How the shaft turns at this point: a smooth `round` bend or a `sharp` one.
-   * Only a middle point carries one; the ends have nothing to turn.
-   */
   corner?: Corner;
 }
 
 /** A Snapped end's place on its target's outline, as fractions of the target's box. */
 export interface Anchor {
-  /** Fraction across the box: `0` is its left edge, `1` its right. */
   x: number;
-  /** Fraction down the box: `0` is its top edge, `1` its bottom. */
   y: number;
 }
 
@@ -224,9 +126,7 @@ export interface ElementStyle {
    * has none to round.
    */
   corners: Corner;
-  /** Font size of a Text or a Label. */
   fontSize: FontSize;
-  /** Alignment of a Text's or a Label's lines. */
   textAlign: TextAlign;
 }
 
@@ -294,8 +194,8 @@ export type Element = OutlinedElement | ArrowOrLineElement | TextElement;
 
 /**
  * Scene-wide style; every field of it has a default. `textAlign` is the one
- * field a Scene may leave unset, because what it falls back to depends on the
- * Element (see `UNWRITTEN_TEXT_ALIGN`).
+ * field a Scene may leave unset, because its fallback depends on the Element
+ * (see `UNWRITTEN_TEXT_ALIGN`).
  */
 export type SceneStyle = Omit<ElementStyle, 'textAlign'> & { textAlign?: TextAlign };
 
@@ -327,9 +227,8 @@ const DEFAULT_STYLE: SceneStyle = {
 
 /**
  * What an unwritten alignment means: a Label centres in the Element it belongs
- * to, and a Text keeps the left edge its `x` places, because `x` is the edge the
- * author aligned the words to. Only an explicit `textAlign`, on the Element or
- * in the Scene `defaults`, overrides that.
+ * to, and a Text keeps the left edge its `x` places. Only an explicit
+ * `textAlign`, on the Element or in the Scene `defaults`, overrides that.
  */
 const UNWRITTEN_TEXT_ALIGN: Readonly<Record<'label' | 'text', TextAlign>> = {
   label: 'center',
@@ -337,9 +236,9 @@ const UNWRITTEN_TEXT_ALIGN: Readonly<Record<'label' | 'text', TextAlign>> = {
 };
 
 /**
- * Every Element of a Scene by its id: the one index the Renderer and the Editor
- * both read, so a Snap, a pick and a handle all resolve an id to the same
- * Element. A Scene keeps its ids unique, so no Element is lost to a later one.
+ * Every Element of a Scene by its id: the index the Renderer and the Editor both
+ * read, so a Snap, a pick and a handle all resolve an id to the same Element. A
+ * Scene keeps its ids unique, so no Element is lost to a later one.
  */
 export function elementsById(elements: readonly Element[]): Map<string, Element> {
   return new Map(elements.map((element) => [element.id, element]));
@@ -410,9 +309,7 @@ function wholePixels(value: number): number {
 
 /**
  * The Scene as it is saved, hashed and drawn: its geometry rounded to whole
- * pixels, and nothing else changed. Parsed Scenes are canonical already; a
- * Scene the editor mutates is not, so the one rounding rule (`wholePixels`) is
- * applied here and nowhere else. The argument is never modified: the editor
+ * pixels, and nothing else changed. The argument is never modified: the editor
  * keeps the values it assigned.
  */
 export function canonicalScene(scene: Scene): Scene {
@@ -462,7 +359,7 @@ function canonicalLabelAt(labelAt: LabelAt): LabelAt {
 /**
  * Deterministic default seed for an Element that carries none: the same id
  * always draws the same way, and it is never 0 (Rough.js reads 0 as "pick one
- * at random"). Exported so the editor seeds what it draws the same way.
+ * at random").
  */
 export function seedForId(id: string): number {
   const digest = sha256(new TextEncoder().encode(id));
@@ -579,11 +476,9 @@ export function hashScene(scene: Scene): string {
 }
 
 /**
- * The given Elements as a Scene fragment: the schema version and the Elements,
- * nothing else, so a copy can be read as Scene JSON and pasted into a file by
- * hand. A Snap to an Element the fragment does not carry is dropped, because a
- * fragment has to parse on its own: a copy of one Snapped arrow is a
- * free-standing arrow, not a broken Scene.
+ * The given Elements as a Scene fragment: the schema version and the Elements.
+ * A Snap to an Element the fragment does not carry is dropped, because a
+ * fragment has to parse on its own.
  */
 export function serialiseFragment(scene: Scene, elements: readonly Element[]): string {
   const written = sceneObject({ ...scene, elements: [...elements] });
@@ -593,12 +488,12 @@ export function serialiseFragment(scene: Scene, elements: readonly Element[]): s
 /**
  * The Elements a fragment carries, or null when the source is not a fragment.
  *
- * A fragment is `{ "version": 1, "elements": [...] }`: the version is checked by
- * the same parser a Scene file goes through, so a fragment written by another
- * schema is refused rather than silently repaired, and a fragment with no
- * version is the current one. A bare array is not a fragment. The Elements are
- * resolved against `defaults`, the Scene being pasted into, so a fragment that
- * carries no style still lands styled.
+ * A fragment is `{ "version": 1, "elements": [...] }`, and the version is
+ * checked by the same parser a Scene file goes through, so a fragment written by
+ * another schema is refused rather than repaired. A bare array is not a
+ * fragment, and a fragment with no version is the current one. The Elements are
+ * resolved against the `defaults` of the Scene being pasted into, so a fragment
+ * that carries no style still lands styled.
  */
 export function parseFragment(source: string, defaults: SceneStyle): Element[] | null {
   let raw: unknown;
@@ -822,10 +717,9 @@ function validateSnapTargets(
 
 /**
  * Why two ends Snapped to one Element cannot both be drawn there, or null when
- * they can. Two ends on one outline need two places to be to have a direction to
- * draw the shaft along, so they need two Anchors, and two outline points those
- * Anchors name: a hair apart in the box may still be the same foot on the
- * outline, and two ends drawn on one point have no direction either.
+ * they can: two ends on one outline need two outline points to have a direction
+ * to draw the shaft along, and a hair apart in the box may still be the same
+ * foot on the outline.
  */
 function bothEndsProblem(
   start: Point,
@@ -839,7 +733,6 @@ function bothEndsProblem(
     return `both ends Snap to ${id}`;
   }
   if (target === undefined || !isOutlined(target)) {
-    // The target's own problem is reported where every Snap is checked.
     return null;
   }
   const first = anchorPoint(target, one);
@@ -1194,11 +1087,7 @@ function parseTextAlign(
   return parseChoice(raw, 'textAlign', TEXT_ALIGNS, fallback ?? UNWRITTEN_TEXT_ALIGN.label, report);
 }
 
-/**
- * The alignment an Element's words take when neither it nor the Scene writes
- * one: what a scene file and the editor both resolve by, so a drawn Element is
- * the Element that would reopen.
- */
+/** The alignment an Element's words take when neither it nor the Scene writes one. */
 export function unwrittenTextAlign(type: Element['type'] | null): TextAlign {
   return type === 'text' ? UNWRITTEN_TEXT_ALIGN.text : UNWRITTEN_TEXT_ALIGN.label;
 }
@@ -1311,12 +1200,9 @@ function parseChoice<T extends string>(
 
 /**
  * XML 1.0 allows tab, newline, carriage return, U+0020..U+D7FF, U+E000..U+FFFD
- * and U+10000 upward. Everything else, lone surrogates included, would make
- * the SVG unparseable. Only the title, a Text's content and a Label enter the
- * SVG, so only they are checked: an Element id is a name, never ink.
- *
- * The editor asks the same question of words before it draws them: what the
- * Scene cannot hold must not reach the page's own SVG either.
+ * and U+10000 upward; everything else, lone surrogates included, would make the
+ * SVG unparseable. Only the title, a Text's content and a Label enter the SVG,
+ * so only they are checked.
  */
 export function hasXmlInvalidChars(text: string): boolean {
   for (let at = 0; at < text.length; at += 1) {

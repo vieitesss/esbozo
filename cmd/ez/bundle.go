@@ -11,6 +11,11 @@ import (
 	"esbozo/internal/nodeerr"
 )
 
+type bundleFile struct {
+	path  string
+	bytes []byte
+}
+
 func runBundle(argv []string, stdout, stderr io.Writer) int {
 	folder := ""
 	if len(argv) == 1 {
@@ -21,23 +26,31 @@ func runBundle(argv []string, stdout, stderr io.Writer) int {
 		return exitUsage
 	}
 
-	outputPath, err := bundlePath(folder)
+	files, err := bundleFiles(folder)
 	if err != nil {
 		fmt.Fprintf(stderr, "cannot name the bundle in %s: %s\n", folder, err)
 		return exitWriteFailed
 	}
-	if err := os.WriteFile(outputPath, esbozo.EmbedBundle, 0o666); err != nil {
-		fmt.Fprintf(stderr, "cannot write %s: %s\n", outputPath, nodeerr.Message(err, outputPath, false))
-		return exitWriteFailed
+	for _, file := range files {
+		if err := os.WriteFile(file.path, file.bytes, 0o666); err != nil {
+			fmt.Fprintf(stderr, "cannot write %s: %s\n", file.path, nodeerr.Message(err, file.path, false))
+			return exitWriteFailed
+		}
 	}
-	fmt.Fprintln(stdout, outputPath)
+	for _, file := range files {
+		fmt.Fprintln(stdout, file.path)
+	}
 	return exitOK
 }
 
-func bundlePath(folder string) (string, error) {
+func bundleFiles(folder string) ([]bundleFile, error) {
 	resolved, err := filepath.Abs(folder)
 	if err != nil {
-		return "", err
+		return nil, err
 	}
-	return filepath.Join(resolved, "esbozo-"+esbozo.Version+".js"), nil
+	return []bundleFile{
+		{filepath.Join(resolved, "esbozo-"+esbozo.Version+".js"), esbozo.EmbedBundle},
+		{filepath.Join(resolved, "Kalam-Regular.ttf"), esbozo.Kalam},
+		{filepath.Join(resolved, "OFL.txt"), esbozo.KalamLicence},
+	}, nil
 }

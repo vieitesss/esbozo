@@ -1,14 +1,7 @@
 /**
  * The test containers a killed run left behind, removed before the next one
- * starts.
- *
- * `pnpm test:docker` runs `ez serve` in containers, and a run that is killed —
- * SIGKILL, a closed lid — never reaches its teardown, so the containers keep
- * running until someone notices. Two of them outlived a run once. So every
- * container `test/docker.ts` starts carries the labels below: the test mark, and
- * the owner — the pid, the host, and the identity of the machine, boot and pid
- * namespace that pid was read in. The next run sweeps only the ones whose owner
- * is gone.
+ * starts: every container `test/docker.ts` starts carries the test mark and the
+ * owner, and this sweep removes only the ones whose owner is gone.
  *
  * A pid means one process only inside one boot and one pid namespace, and other
  * worktrees run the docker suite at the same time, on machines that may share a
@@ -16,13 +9,6 @@
  * parses, and is this client's own; anything less is kept — no pid, a label that
  * will not parse, another host, another boot, another pid namespace. A pid the
  * system has recycled keeps a leak alive rather than end someone's run.
- *
- * Docker unavailable is a no-op, because the docker suite skips without it too.
- *
- * Usage: `test/docker.ts` runs it before the suite; a person may run it by hand.
- *        `--identity` prints the identity the suite labels a container with, so
- *        the two compare the same value rather than two guesses at it.
- *        Silence means nothing was left over.
  */
 import { execFile } from 'node:child_process';
 import { readFile, readlink } from 'node:fs/promises';
@@ -31,7 +17,6 @@ import { promisify } from 'node:util';
 
 const run = promisify(execFile);
 
-/** The label that marks a container as this suite's, and the three that name its owner. */
 const TEST = 'esbozo-test=1';
 const PID = 'esbozo-test-pid';
 const HOST = 'esbozo-test-host';
@@ -39,7 +24,6 @@ const MACHINE = 'esbozo-test-identity';
 
 const FORMAT = `{{.ID}}\t{{.Label "${PID}"}}\t{{.Label "${HOST}"}}\t{{.Label "${MACHINE}"}}`;
 
-/** The short name a person reads, as docker prints one. */
 const SHORT = 12;
 
 const here = hostname();
@@ -98,11 +82,6 @@ async function machineIdentity() {
   return '';
 }
 
-/**
- * The marked containers docker knows about, or `undefined` when there is no
- * docker to ask. A daemon that will not answer is loud, not quiet: silence would
- * read as a clean machine.
- */
 async function testContainers() {
   let stdout;
   try {
@@ -135,19 +114,11 @@ async function testContainers() {
   return containers;
 }
 
-/** A label's pid, or `undefined` when it does not name one. */
 function owner(pid) {
   const written = (pid ?? '').trim();
   return /^[1-9]\d*$/.test(written) ? Number(written) : undefined;
 }
 
-/**
- * Whether this container's owner is gone. The labels have to prove the owner was
- * a process in this boot, in this pid namespace, on this host, and that nothing
- * answers for its pid now. A container that cannot prove all of that is kept:
- * removing one another worktree is using costs a run, keeping a leftover costs
- * one sweep.
- */
 function unowned(container, mine) {
   if (container.pid === undefined) return false;
   if (container.host !== here) return false;
@@ -155,7 +126,6 @@ function unowned(container, mine) {
   return !answers(container.pid);
 }
 
-/** Whether a process still answers for its pid. */
 function answers(pid) {
   try {
     process.kill(pid, 0);
@@ -166,12 +136,10 @@ function answers(pid) {
   }
 }
 
-/** Whether a removal lost a race with a sweep in another worktree, which is no failure. */
 function alreadyGone(error) {
   return /No such (?:container|object)/i.test(reason(error));
 }
 
-/** The one line of an error a person can act on. */
 function reason(error) {
   const failure = error ?? {};
   const said = `${failure.stderr ?? ''}${failure.message ?? ''}`.trim();

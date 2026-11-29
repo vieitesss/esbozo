@@ -9,21 +9,15 @@
  * the per-commit history a green-each-step branch is built from is gone.
  *
  * A hook cannot undo the rewrite it is told about, and git still completes the
- * rebase whatever happens here: the hook's exit status does not stop it. So the
- * loud part is the commits named and the reflog entry to restore them from.
- *
- * Usage: `.githooks/post-rewrite` runs `node scripts/squash-guard.mjs "$1"`.
- *        Enable both hooks once per clone: `git config core.hooksPath .githooks`.
+ * rebase whatever happens here: the hook's exit status does not stop it.
  */
 import { readFileSync } from 'node:fs';
 
-/** The short object name a person recognises in git's own output. */
 const SHORT = 7;
 
 const action = process.argv[2] ?? 'rebase';
 if (action === 'rebase') judge(readFileSync(0, 'utf8'));
 
-/** Fails when any new commit received more than one old commit. */
 function judge(pairs) {
   const olds = new Map();
   for (const line of pairs.split('\n')) {

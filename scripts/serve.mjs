@@ -1,13 +1,7 @@
 /**
- * A static file server for the built editor page, so the e2e suite can open
- * `dist/editor.html` over http: ES modules do not load from `file://`.
- *
- * Test-only: `pnpm e2e` starts it on the port e2e picked, and `ez serve` is what
- * a person runs — it answers the save API as well as the page. Both serve the
- * same table and the same answer, `src/page-assets.ts`, so neither can disagree
- * about the page.
- *
- * Usage: node scripts/serve.mjs [folder] [port]
+ * A static file server for the built editor page, because ES modules do not load
+ * from `file://`: the e2e suite needs one, the page table is the one `ez serve`
+ * answers from.
  */
 import { createServer } from 'node:http';
 import { resolve } from 'node:path';

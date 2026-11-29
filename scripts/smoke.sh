@@ -2,12 +2,9 @@
 # Smoke one Release asset: the commands every Release must answer, run the way an
 # install leaves them — one binary, no repository around it.
 #
-# Usage: sh scripts/smoke.sh <ez-<os>-<arch>.gz>
-#
-# The archive is unpacked and pointed at a Scene the suite already keeps valid,
-# so a binary that lost its core bundle, Kalam's metrics, resvg, its page or its
-# skill fails here instead of in someone's install. Run it on the machine the
-# asset ships to: `ez serve` is asked for the page it would serve a browser.
+# The archive is unpacked into a temporary folder and `ez` is run there, with its
+# page served on a port the operating system picks. Run it on the machine the
+# asset ships to.
 set -eu
 
 [ $# -eq 1 ] || {
@@ -40,7 +37,6 @@ gunzip -c "$asset" >"$work/ez" || {
 chmod 755 "$work/ez"
 cp "$here/../test/fixtures/small.json" "$work/scene.json"
 
-# One line per command, and the failing command's own output underneath it.
 step() {
   label=$1
   shift
@@ -60,7 +56,6 @@ step png "$work/ez" png "$work/scene.json" --theme light
 step bundle "$work/ez" bundle "$work"
 step skill "$work/ez" skill
 
-# The port is the operating system's, so a run never fights another for one.
 printf 'smoke: serve '
 "$work/ez" serve "$work" --port 0 >"$work/serve.out" 2>&1 &
 serve=$!

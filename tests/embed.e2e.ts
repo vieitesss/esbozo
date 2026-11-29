@@ -2798,7 +2798,9 @@ async function writeBundle(): Promise<string> {
   if (run.code !== 0) {
     throw new Error(`ez bundle exited ${run.code}: ${run.stderr}`);
   }
-  const bundle = run.stdout.trim().split('/').pop() ?? '';
+  // The module first: the font and its licence follow it on stdout.
+  const [moduleLine = ''] = run.stdout.trim().split('\n');
+  const bundle = moduleLine.split('/').pop() ?? '';
   // The second font on disk too, so a test can hand it to `ez render`.
   await writeFile(join(folder, OTHER_FONT_FILE), OTHER_FONT);
 
@@ -3120,7 +3122,14 @@ async function startEmbed(
     }
     await waitOn(path);
 
-    if (path === '/Kalam-Regular.ttf' && options.defaultFont === true) {
+    if (path === '/Kalam-Regular.ttf') {
+      // The font beside the bundle is answered only where a test asks for the
+      // host that copied it: a page with no `font` attribute and a host that
+      // did not copy it must still see the 404 the element reports.
+      if (options.defaultFont !== true) {
+        await send(response, 404, 'text/plain; charset=utf-8', 'not found');
+        return;
+      }
       await send(response, 200, 'font/ttf', await readFile(KALAM));
       return;
     }

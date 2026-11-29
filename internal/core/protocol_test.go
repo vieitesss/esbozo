@@ -9,7 +9,6 @@ import (
 	"github.com/dop251/goja"
 )
 
-// The commands whose request is a typed option struct, by kind.
 var optionCommands = []struct {
 	kind    string
 	options any
@@ -51,9 +50,6 @@ func TestOptionKeysMatchTheCoresCommands(t *testing.T) {
 		}
 	}
 
-	// Both ways, as the exit table is compared: a command Go knows and the core
-	// dropped, and a command the core declares that Go never sends, each break
-	// the same contract.
 	known := make([]string, 0, len(optionCommands)+2)
 	for _, entry := range optionCommands {
 		known = append(known, entry.kind)
@@ -64,8 +60,6 @@ func TestOptionKeysMatchTheCoresCommands(t *testing.T) {
 		t.Fatalf("the core declares commands %v, and Go knows %v", declared, known)
 	}
 
-	// The two commands with no option struct: parse reads the Scene alone, and
-	// describe declares no request keys at all.
 	if !slices.Equal(described.takes["parse"], []string{"source"}) {
 		t.Fatalf("parse declares keys %v, and Go sends only the Scene", described.takes["parse"])
 	}
@@ -74,7 +68,6 @@ func TestOptionKeysMatchTheCoresCommands(t *testing.T) {
 	}
 }
 
-// panicOf is what fieldsOf panics with, or "" when it maps the options.
 func panicOf(options any) (raised string) {
 	defer func() {
 		if value := recover(); value != nil {
@@ -113,7 +106,6 @@ func TestFieldsOfRefusesAnOptionFieldItCannotMap(t *testing.T) {
 	}
 }
 
-// described is what `describe` answers: the exit table, and each command's request keys.
 type described struct {
 	exits map[string]int
 	takes map[string][]string
@@ -126,7 +118,6 @@ func describe(t *testing.T) described {
 		t.Fatal(err)
 	}
 	var answer *goja.Object
-	// describe takes no request keys, so its request is empty.
 	err = session.call("describe",
 		func(vm *goja.Runtime) (*goja.Object, error) { return vm.NewObject(), nil },
 		func(object *goja.Object) error {
@@ -157,7 +148,6 @@ func describe(t *testing.T) described {
 	return described{exits: exits, takes: takes}
 }
 
-// optionsOf is the request keys of one command that a typed option struct sends.
 func optionsOf(takes []string) []string {
 	keys := make([]string, 0, len(takes))
 	for _, key := range takes {

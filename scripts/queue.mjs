@@ -1,21 +1,3 @@
-/**
- * One run at a time of a command that loads the whole machine.
- *
- * Four full e2e runs started at once from four worktrees loaded an 8-core
- * machine to 83, and every one of them timed out: each run's browser starved
- * the others, so none could tell a slow page from a broken one. A full run
- * already uses every core on its own, so a second one gains nothing by starting
- * early. This script makes the second caller wait, says whose run it waits on,
- * and starts the command once that run ends.
- *
- * The name is held by a file in the temporary directory, created exclusively
- * and holding the holder's pid and folder. A holder that died without letting
- * go — killed, or the machine slept through it — is found by its pid and its
- * file taken over, so a crash never blocks the next run.
- *
- * Usage: node scripts/queue.mjs <name> <command> [arguments...]
- *        The four `e2e` scripts run through it under the name `e2e`.
- */
 import { spawn } from 'node:child_process';
 import { readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { constants, tmpdir } from 'node:os';
@@ -23,7 +5,7 @@ import { join } from 'node:path';
 
 const USAGE = 'Usage: node scripts/queue.mjs <name> <command> [arguments...]';
 
-/** How often a waiting run looks again; a full run takes minutes, so a second is nothing. */
+/** How often a waiting run looks again. */
 const POLL_MS = 1_000;
 
 const [name, ...command] = process.argv.slice(2);
@@ -34,7 +16,6 @@ if (name === undefined || command.length === 0) {
 
 const held = join(tmpdir(), `esbozo-queue-${name}`);
 
-/** The run holding the name, or null when it is free or its holder died. */
 function holder() {
   let text;
   try {
@@ -55,7 +36,6 @@ function holder() {
   return { pid, folder };
 }
 
-/** Take the name, or say who has it. */
 function take() {
   try {
     writeFileSync(held, `${process.pid}\n${process.cwd()}\n`, { flag: 'wx' });
@@ -66,7 +46,6 @@ function take() {
   }
 }
 
-/** Let go of the name, unless a run that took it over after us holds it now. */
 function release() {
   try {
     if (readFileSync(held, 'utf8').split('\n')[0] === String(process.pid)) rmSync(held);
@@ -75,9 +54,7 @@ function release() {
   }
 }
 
-/** The signal this run was interrupted with, so the exit says what happened. */
 let interrupted;
-/** The command, once it runs. */
 let child;
 
 /**

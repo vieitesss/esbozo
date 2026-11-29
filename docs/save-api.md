@@ -8,15 +8,7 @@ The bundled editor ([embed.md](embed.md)) speaks the write half of this API wher
 ez serve ./diagrams --port 4320     # prints: serving /abs/path/diagrams on http://127.0.0.1:4320/ (build 1a2b3c4, 2024-06-01T12:34:56Z)
 ```
 
-Flags:
-
-| Flag | Default | Meaning |
-| --- | --- | --- |
-| `--host <address>` | `127.0.0.1` | The address to listen on. Anything other than a loopback address makes the folder writable by whoever can reach it: there is no authentication. |
-| `--port <N>` | `4320` | `0` lets the operating system pick a free port; read it from the line `ez serve` prints. |
-| `--read-only` | off | Refuses every write with `403`, and tells the editor, which then hides its New button and saves nothing. |
-
-Flags take a separate value: `--port 4320`, never `--port=4320`. `ez serve` runs until `SIGINT` or `SIGTERM`, then exits `0`. It exits `2` for wrong arguments and `4` when it cannot start: the folder cannot be read, the core runtime will not open, or the port is taken (`port 4320 on 127.0.0.1 is already in use: pass --port N`).
+Run `ez serve --help` for the command flags and defaults.
 
 ## Names
 

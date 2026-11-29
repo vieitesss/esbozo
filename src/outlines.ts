@@ -1,13 +1,11 @@
 /**
  * Outlines: a Renderer's SVG with its words drawn as the font's own curves.
  *
- * The Renderer writes each line of a Text or Label as one `<text>`, because a
- * host draws it and a person can select it. A PNG cannot keep it: the text
- * engine that rasterises an SVG lays the line out again — with its own shaping,
- * hinting and antialiasing — so a page of words comes out visibly different
- * from the drawing the CLI's rasteriser makes from the same file. This pass
- * replaces each `<text>` with the glyph outlines of the same font at the same
- * place, and both rasterisers are left with the same curves.
+ * A text engine that rasterises an SVG lays the line out again — with its own
+ * shaping, hinting and antialiasing — so a page of words comes out visibly
+ * different from the same file drawn by another rasteriser. Replacing each
+ * `<text>` with the glyph outlines of the same font at the same place leaves
+ * both with the same curves.
  *
  * The pass is deliberately strict: an SVG it cannot fully outline is a problem,
  * never a drawing that quietly keeps its words in another typeface or loses the

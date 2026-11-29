@@ -9,9 +9,6 @@ import (
 
 const placeList = "top, bottom, left, right, center, top-left, top-right, bottom-left, bottom-right"
 
-// usageLine is how a usage error restates a command's usage: each form comes
-// from commandHelpSpecs, so a command's usage is written once. A form indented
-// in the spec continues the line above it; a further form starts its own line.
 var usageLine = func() map[string]string {
 	lines := make(map[string]string, len(commandHelpSpecs))
 	for topic, spec := range commandHelpSpecs {
@@ -62,7 +59,7 @@ var commandGroups = []struct {
 	{"MAKE", [][2]string{
 		{"render", "Write <name>.svg beside the Scene and print its path"},
 		{"png", "Write <name>.<theme>.png beside the Scene and print its path"},
-		{"bundle", "Write the embeddable editor module <dir>/esbozo-<version>.js"},
+		{"bundle", "Write the embeddable editor module <dir>/esbozo-<version>.js, Kalam and its licence"},
 	}},
 	{"CHECK", [][2]string{
 		{"check", "Validate a Scene and check that every Label fits its Element"},
@@ -121,7 +118,7 @@ var commandHelpSpecs = map[string]commandHelpSpec{
 		example: "ez png diagram.esbozo --theme light",
 	},
 	"bundle": {
-		summary: "Write the embeddable <esbozo-editor> ES module to <dir>/esbozo-<version>.js.",
+		summary: "Write the embeddable <esbozo-editor> ES module <dir>/esbozo-<version>.js, with Kalam-Regular.ttf and OFL.txt beside it.",
 		usage:   []string{"ez bundle <dir>"},
 		example: "ez bundle public/",
 	},

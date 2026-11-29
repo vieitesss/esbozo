@@ -1,30 +1,12 @@
 /**
- * `pnpm e2e:linux [e2e arguments]`: the browser suite in an Ubuntu image like
- * the one CI runs it on.
- *
- * A failure that shows only in CI is a Linux Chromium's, not this Mac's, so the
- * fix is proved where it broke. The image is `docker/e2e.Dockerfile`, built
- * once and tagged with a hash of every input it is built from: that file, the
- * files it copies in, and the Node, pnpm and Go versions. A second run reuses
- * it, and a change to any of them builds a new one instead of silently testing
- * the old.
- *
- * The worktree is mounted at `/src` and copied over the image's dependencies at
- * run time (see `scripts/e2e-linux-container.sh`): a source change costs a copy,
- * never a rebuild, and the host's macOS `node_modules` is masked out of the
- * mount when there is one, so it never crosses in.
+ * `pnpm e2e:linux [e2e arguments]`: the browser suite in an Ubuntu image like the
+ * one CI runs it on, so a failure that shows only in CI is fixed and proved where
+ * it broke. The image is `docker/e2e.Dockerfile`, tagged with a hash of every
+ * input it is built from.
  *
  * A Docker VM that does not share the worktree's host path mounts an empty
- * folder at `/src` instead, which used to surface minutes later as a copy of
- * nothing. One short container asks the mount first, so a run that cannot work
- * says so — naming the host path Docker cannot see, the likely cause and what
- * to do — before a copy, an install or a build starts.
- *
- * The arguments go to `e2e run`, so `tests/<file>.e2e.ts:<line>` and `--grep`
- * work as they do locally; with none it runs what `pnpm e2e` runs. The
- * container is removed on every exit path, Ctrl-C included, and the run ends
- * with the suite's own exit code, so a failure reaches the shell that asked for
- * it.
+ * folder at `/src` instead. One short container asks the mount first, so a run
+ * that cannot work says so before a copy, an install or a build starts.
  */
 import { spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -73,10 +55,7 @@ if (!(await imageExists())) {
   }
 }
 
-/**
- * Whether the mount hands Docker a `node_modules` to mask: the host worktree
- * has one, or it is a clean checkout that never installed.
- */
+/** Whether the mount hands Docker a `node_modules` to mask. */
 async function hostsNodeModules() {
   try {
     return (await stat(join(ROOT, 'node_modules'))).isDirectory();
@@ -102,11 +81,8 @@ const args = [
   `${ROOT}:/src:ro`,
   // The mount is the host's worktree, `node_modules` included. Masking that one
   // path with an empty tmpfs hides the macOS binaries from every reader inside
-  // the container, so nothing can load them by accident; the copy in
-  // `scripts/e2e-linux-container.sh` builds `/work` from the image instead.
-  // A clean checkout has no `node_modules` to mask, and Docker refuses to mount
-  // a tmpfs where the read-only `/src` has no such directory: there the flag is
-  // left out, since there is nothing to hide.
+  // the container; Docker refuses a tmpfs where the read-only `/src` has no such
+  // directory, so a clean checkout leaves the flag out.
   ...(maskNodeModules ? ['--tmpfs', '/src/node_modules'] : []),
   ...Object.entries(process.env)
     .filter(([key]) => PASSED.test(key))
@@ -120,13 +96,10 @@ const args = [
 
 const child = spawn('docker', args, { stdio: 'inherit' });
 
-/**
- * The signal this run was interrupted with, so the exit says what happened. A
- * terminal's interrupt is already on its way to `docker`, which passes it into
- * the container; a second copy would cut the suite's cleanup short, so this run
- * only records it. A SIGTERM is never sent to the group by a terminal, so that
- * one is passed on.
- */
+// A terminal's interrupt is already on its way to `docker`, which passes it into
+// the container: a second copy would cut the suite's cleanup short, so this run
+// only records it. A SIGTERM is never sent to the group by a terminal, so that
+// one is passed on.
 let interrupted;
 process.on('SIGINT', () => {
   interrupted ??= 'SIGINT';
@@ -171,9 +144,8 @@ function pnpmOf(packageManager) {
 
 /**
  * The Node release CI installs, read from `.node-version`, the one file CI's
- * `actions/setup-node` reads too. Sharing the file is the point: the `engines`
- * floor in `package.json` still says what the project needs, and this number
- * pins what is proved, so both place cannot drift into two different Nodes.
+ * `actions/setup-node` reads too: `package.json`'s `engines` floor says what the
+ * project needs, and this number pins what is proved.
  */
 async function nodeVersionCI() {
   let said;
@@ -203,18 +175,9 @@ async function goVersionCI() {
   return version[1];
 }
 
-/**
- * The image name for this Dockerfile and everything it is built from: the same
- * inputs produce the same tag, so its presence is the whole answer to "reuse or
- * build". A different one leaves the old image for `docker image rm` to judge.
- */
 async function imageFor(node, pnpm, go) {
   const dockerfile = await readFile(DOCKERFILE);
   const fingerprint = createHash('sha256').update(dockerfile);
-  // Every file the Dockerfile copies into the image: the lockfile decides the
-  // dependencies, and a manifest or workspace change is just as real a rebuild
-  // as a line of the Dockerfile. Hashing the Dockerfile alone would keep the old
-  // tag and test an image built from dependencies that no longer exist.
   for (const source of await copiedSources()) {
     fingerprint.update(`\ncopy ${source}\n`);
     try {
@@ -227,13 +190,6 @@ async function imageFor(node, pnpm, go) {
   return `esbozo:e2e-linux-${fingerprint.digest('hex').slice(0, 12)}`;
 }
 
-/**
- * Every file a `COPY` instruction of the Dockerfile takes from the build
- * context, in a stable order. `COPY --from` copies out of another build stage,
- * which is that stage's own fingerprint, so it is not a file of this context;
- * a glob or a folder cannot be fingerprinted here, and stops rather than
- * silently leaving the input out.
- */
 async function copiedSources() {
   const text = await readFile(DOCKERFILE, 'utf8');
   const sources = new Set();
@@ -255,19 +211,12 @@ async function copiedSources() {
   return [...sources].sort();
 }
 
-/**
- * Whether the mount holds the worktree, asked in a container of its own before
- * the run.
- *
- * Only a container can answer it: a Docker VM that does not share the host path
- * mounts an empty folder at `/src`, which the host cannot see. So the container
- * runs one command, and `test` answers it in microseconds — a bind mount with
- * nothing under it has no `package.json` and no `.git`, and a checkout has
- * both. It has to be its own container rather than the head of the real one:
+/** Whether the mount holds the worktree, asked in a container of its own: only a
+ * container can answer it, because a Docker VM that does not share the host path
+ * mounts an empty folder at `/src`. The check has to be its own container:
  * Docker cannot create the tmpfs over `/src/node_modules` in an empty mount, so
- * the run would die on an exit 125 about the container runtime instead of the
- * path. The start this costs, half a second of a suite that takes minutes, is
- * the price of asking at all.
+ * the real run would die on exit 125 about the container runtime instead of the
+ * path.
  */
 async function mountOrStop() {
   const check = `if [ -f "$1/package.json" ] && [ -e "$1/.git" ]; then
@@ -304,7 +253,6 @@ function fail(message) {
   process.exit(1);
 }
 
-/** The daemon answering, or a loud stop: the image cannot be built without it. */
 async function dockerOrStop() {
   const answer = await quiet('docker', ['version', '--format', '{{.Server.Version}}']);
   if (answer.code === 0) return;
@@ -315,17 +263,14 @@ async function dockerOrStop() {
   fail(`the Docker daemon does not answer${said === '' ? '' : `: ${said}`} (start Docker to run pnpm e2e:linux)`);
 }
 
-/** Whether the image is already built for this Dockerfile and these versions. */
 async function imageExists() {
   return (await quiet('docker', ['image', 'inspect', image])).code === 0;
 }
 
-/** `docker rm --force`, its answer ignored: the container is usually already gone. */
 async function removed(container) {
   await quiet('docker', ['rm', '--force', container]);
 }
 
-/** A command run to completion with both streams captured. */
 function quiet(command, args) {
   return new Promise((resolve) => {
     const child = spawn(command, args, { stdio: ['ignore', 'pipe', 'pipe'] });
@@ -342,7 +287,6 @@ function quiet(command, args) {
   });
 }
 
-/** A command run to completion with the terminal's own streams, as its exit code. */
 function live(command, args) {
   return new Promise((resolve) => {
     const child = spawn(command, args, { stdio: 'inherit' });
