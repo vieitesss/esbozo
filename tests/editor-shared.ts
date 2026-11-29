@@ -16,7 +16,7 @@ export const GRID: Rect = { x: 850, y: 500, width: 200, height: 150 };
 export const CORNER: Rect = { x: 950, y: 100, width: 100, height: 100 };
 
 /**
- * One control of the Style menu, by the name it gives itself: the row's name
+ * One control of the Style note, by the name it gives itself: the row's name
  * and the value's, so a test asks for the button a person clicks and never for
  * the markup around it. A control that is not offered has no such button.
  */

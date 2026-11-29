@@ -63,7 +63,7 @@ const SNAP_GROW = 4;
 const LABEL_CUE_GAP = 2;
 /** How far off the drawn words a press is still a press in them, in screen pixels. */
 const WORDS_TOLERANCE = 8;
-/** Breathing room between the Style menu and the selection it must not cover. */
+/** Breathing room between the Style note and the selection it must not cover. */
 const MENU_GAP = 16;
 
 /**

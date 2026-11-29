@@ -98,7 +98,7 @@ Load Style note clearance fixtures and their fitted views at standard and narrow
 Load large-page and dense-word fixtures for PNG and CLI export limits:
 `TEXT_SCENE`, `BIG_SCENE`, `XL_WORDS_SCENE`, `WIDE_WALL_SCENE`.
 
-Other shared test modules hold the rest: `tests/pixels.ts` decodes screenshots and measures pixel ink, `tests/cdp.ts` sends real browser IME and CPU-throttling commands, `tests/labels-shared.ts` holds serialized Scenes and ink thresholds for the Label suites, and `tests/editor-shared.ts` holds serialized Scenes, paper regions, and Style menu or command-palette controls for the editor suites.
+Other shared test modules hold the rest: `tests/pixels.ts` decodes screenshots and measures pixel ink, `tests/cdp.ts` sends real browser IME and CPU-throttling commands, `tests/labels-shared.ts` holds serialized Scenes and ink thresholds for the Label suites, and `tests/editor-shared.ts` holds serialized Scenes, paper regions, and Style note or command-palette controls for the editor suites.
 
 ## Real browser input: `tests/cdp.ts`
 

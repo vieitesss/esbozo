@@ -95,7 +95,7 @@
  * title and the Text content end up in the SVG.
  *
  * The values and ranges below are the schema's, and they are exported: the
- * Style menu offers exactly what a Scene may hold and keeps only the words a
+ * Style note offers exactly what a Scene may hold and keeps only the words a
  * person reads, so a control can never save a value the file would reject.
  */
 import { anchorPoint, writtenFraction } from './geometry.js';

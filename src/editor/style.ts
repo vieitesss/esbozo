@@ -1,5 +1,5 @@
 /**
- * The Style menu's controls: which Scene fields it can change, which of them a
+ * The Style note's controls: which Scene fields it can change, which of them a
  * selection can use, what each shows now, and how a pick changes an Element.
  *
  * The values are the Scene schema's (`../scene.ts`), and they are not repeated

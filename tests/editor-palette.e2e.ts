@@ -222,7 +222,7 @@ test('the focus the palette hands back leaves the paper where the pointer left i
   expect(await ink()).toEqual(before);
 
   // And a click right after it lands on the ink that is drawn there: the first
-  // Element's middle, which is a selection and its Style menu.
+  // Element's middle, which is a selection and its Style note.
   await browser.mouse.move(before.x + before.width / 2, before.y + before.height / 2);
   await browser.mouse.down();
   await browser.mouse.up();

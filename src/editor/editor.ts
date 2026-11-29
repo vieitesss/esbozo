@@ -104,7 +104,7 @@ class EsbozoEditorElement extends HTMLElement {
   #exits!: Exits;
   /** The page's frame: the view, the drawings and the overlay that marks them. */
   #page!: Page;
-  /** The selection the Style menu was built for, so a rebuild only happens on a change. */
+  /** The selection the Style note was built for, so a rebuild only happens on a change. */
   #menuFor: string | null = null;
   #board!: HTMLElement;
   #canvas!: SVGSVGElement;
@@ -928,7 +928,7 @@ class EsbozoEditorElement extends HTMLElement {
   // ------------------------------------------------------------------- menu
 
   /**
-   * The Style menu is there only with a selection. Its markup is rebuilt only
+   * The Style note is there only with a selection. Its markup is rebuilt only
    * when a field the note renders changes, so a drag that moves or resizes the
    * selection leaves the note alone, and a pick is read back from the same note.
    */
@@ -1175,7 +1175,7 @@ class EsbozoEditorElement extends HTMLElement {
 
   /**
    * The Scene-wide default roughness, which new Elements take. It sits in the
-   * status bar rather than in the Style menu, because the menu is only there
+   * status bar rather than in the Style note, because the note is only there
    * with a selection and this default is set with nothing selected. One click
    * is one autosaved edit, like every other Scene change.
    */
