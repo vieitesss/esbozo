@@ -932,7 +932,8 @@ export const LONG_1366: View = { zoom: 0.1, panX: -71, panY: -70 };
  * Three boxes on one row, the two on the right reaching under where the note
  * rests. The click lands on `far`, clear of the note but inside the box whose
  * right end is not: the note opens over that box, the view pans clear of it, and
- * the pan puts `other` where the pointer is for the second click.
+ * the pan puts `other` where the pointer is for the second click. `other` is
+ * filled flat, so the page itself says which box the pan left under the pointer.
  */
 export const SHIFTED_SCENE = {
   version: 1,
@@ -941,7 +942,15 @@ export const SHIFTED_SCENE = {
   elements: [
     { id: 'near', type: 'rectangle', x: 40, y: 40, width: 80, height: 60 },
     { id: 'far', type: 'rectangle', x: 820, y: 40, width: 120, height: 80 },
-    { id: 'other', type: 'rectangle', x: 880, y: 40, width: 90, height: 80 },
+    {
+      id: 'other',
+      type: 'rectangle',
+      x: 880,
+      y: 40,
+      width: 90,
+      height: 80,
+      fill: { kind: 'solid', grey: 6 },
+    },
   ],
 };
 

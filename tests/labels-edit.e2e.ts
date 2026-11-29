@@ -388,10 +388,20 @@ describe('labels edit', () => {
     // it and opens the note over its far end, and the pan that clears the box
     // slides `other` under the pointer for the second press. The words that open
     // still belong to what the first click found.
-    await doubleClickScene(ui, { x: 860, y: 80 }, SHIFTED);
+    const point = { x: 860, y: 80 };
+    await doubleClickScene(ui, point, SHIFTED);
     const label = screen.getByRole('textbox', { name: 'Label' });
     await label.pressSequentially('far away');
     await label.press('Escape');
+
+    // The premise: without the pan the pointer would rest inside `far`, on bare
+    // paper, so the dark ink under it is `other`, carried there by the pan.
+    const press = at(point, SHIFTED);
+    const under = (await shot(ui)).darkCount(
+      { x: press.x - 8, y: press.y - 8, width: 16, height: 16 },
+      0.6,
+    );
+    expect(under).toBeGreaterThan(150);
 
     const scene = await savedScene(ui, 'shifted.json');
     expect(scene.elements.find((element) => element.id === 'far')?.label).toBe('far away');
