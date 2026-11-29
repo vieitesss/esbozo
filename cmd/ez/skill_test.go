@@ -4,11 +4,15 @@ import (
 	"bytes"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 )
 
 func TestSkillInstallReportsAFolderItCannotName(t *testing.T) {
+	if runtime.GOOS == "darwin" {
+		t.Skip("macOS still resolves a removed working folder, so the write succeeds there")
+	}
 	gone := filepath.Join(t.TempDir(), "gone")
 	if err := os.Mkdir(gone, 0o777); err != nil {
 		t.Fatal(err)

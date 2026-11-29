@@ -117,11 +117,6 @@ type SnapOptions struct {
 // keyTag names the request key an option field sends.
 const keyTag = "key"
 
-// fieldsOf maps a command's options to the request keys it sends. Every option
-// field carries the tag that names its key, and an empty string arrives at the
-// core as null. A field that names no key, or a key a second field claims, is a
-// mistake in the struct rather than in a request, so it panics instead of
-// sending the core a request the core would refuse.
 func fieldsOf(options any) map[string]interface{} {
 	value := reflect.ValueOf(options)
 	name := value.Type().Name()
@@ -205,8 +200,6 @@ func Snap(options SnapOptions) (Edited, error) {
 	return edited, err
 }
 
-// namesRequest is the request `names` reads: the Scene's file name, and the
-// theme its PNG is named for.
 type namesRequest struct {
 	FileName string `key:"fileName"`
 	Theme    string `key:"theme"`
@@ -258,8 +251,6 @@ func (session *Session) Parse(source []byte) (Result, error) {
 	return result, err
 }
 
-// runOnce runs one command in a runtime of its own. A nil source is a command
-// that reads its Scene from a path in its options instead.
 func runOnce(kind string, source []byte, fields map[string]interface{}, read func(*goja.Object) error) error {
 	session, err := Open()
 	if err != nil {
@@ -268,15 +259,12 @@ func runOnce(kind string, source []byte, fields map[string]interface{}, read fun
 	return session.run(kind, source, fields, read)
 }
 
-// run sends one command over this Scene and these option fields.
 func (session *Session) run(kind string, source []byte, fields map[string]interface{}, read func(*goja.Object) error) error {
 	return session.call(kind, func(vm *goja.Runtime) (*goja.Object, error) {
 		return requestOf(vm, source, fields)
 	}, read)
 }
 
-// requestOf is the request a command reads: its Scene, when it takes one, then
-// its option fields.
 func requestOf(vm *goja.Runtime, source []byte, fields map[string]interface{}) (*goja.Object, error) {
 	request, err := fieldsRequestOf(vm, fields)
 	if err != nil {
@@ -290,8 +278,6 @@ func requestOf(vm *goja.Runtime, source []byte, fields map[string]interface{}) (
 	return request, nil
 }
 
-// fieldsRequestOf is the request of a command that reads no Scene: its option
-// fields alone.
 func fieldsRequestOf(vm *goja.Runtime, fields map[string]interface{}) (*goja.Object, error) {
 	request := vm.NewObject()
 	for name, value := range fields {
@@ -302,7 +288,6 @@ func fieldsRequestOf(vm *goja.Runtime, fields map[string]interface{}) (*goja.Obj
 	return request, nil
 }
 
-// call begins one command over the request build makes, and hands its answer to read.
 func (session *Session) call(kind string, build func(*goja.Runtime) (*goja.Object, error), read func(*goja.Object) error) error {
 	session.mu.Lock()
 	defer session.mu.Unlock()
@@ -370,7 +355,6 @@ func sceneNamesOf(answer *goja.Object) SceneNames {
 	}
 }
 
-// textOf is a string answer the core may answer null for.
 func textOf(value goja.Value) string {
 	if value == nil || goja.IsNull(value) || goja.IsUndefined(value) {
 		return ""

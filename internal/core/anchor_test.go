@@ -157,7 +157,6 @@ func TestSnapJudgesAnEmptyWordAsTheEmptyWord(t *testing.T) {
 	}
 }
 
-// sceneFile writes a Scene to a temporary folder, and answers its path.
 func sceneFile(t *testing.T, source []byte) string {
 	t.Helper()
 	path := filepath.Join(t.TempDir(), "scene.json")

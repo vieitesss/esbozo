@@ -196,8 +196,6 @@ func TestSessionAnswersOneCommandAtATime(t *testing.T) {
 	}
 }
 
-// openSession opens a Session the way a caller outside the tests does, so a
-// test asks through the interface `ez` asks through.
 func openSession(t testing.TB) *Session {
 	t.Helper()
 	session, err := Open()
