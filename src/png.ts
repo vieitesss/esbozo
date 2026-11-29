@@ -3,24 +3,16 @@
  *
  * resvg has no CSS engine: it knows neither `var(--ink)` nor `color-mix()`. So
  * every colour is resolved first — the stylesheet to a palette, the SVG's
- * colour and font attributes to concrete values — and only then rasterised.
- * One resolver (`./css.ts`) does both passes, so a value means the same thing
- * in a stylesheet and in the drawing. A colour that does not resolve is a
- * problem with exit 5 naming it, never a silent black.
+ * colour and font attributes to concrete values — and only then rasterised. A
+ * colour that does not resolve is a problem with exit 5 naming it, never a
+ * silent black.
  *
  * Fonts: `./font.ts` chooses them, and the precedence is the same for every
  * command that measures — `--font`, then a local `@font-face` for the
- * stylesheet's `--font-hand`, then the bundled Kalam — so `ez check` and
- * `ez png` measure the same bytes for the same inputs. The font is read once,
- * and that one parse does both jobs: Layout measures the Scene's words with it,
- * so the line breaks are the font's, and its glyphs are drawn from the same
- * outlines (`./glyphs.ts`), so the PNG shows the font it was measured for. A
- * PNG therefore has no `<text>` left in it: no text engine lays the words out a
- * second time, and `ez render` keeps real `<text>` because a person can select
- * it.
- *
- * The built-in light and dark palettes are sb's Excalidraw converter defaults,
- * the prior art.
+ * stylesheet's `--font-hand`, then the bundled Kalam. The font is read once, and
+ * that one parse measures the Scene's words and draws its glyphs from the same
+ * outlines (`./glyphs.ts`), so a PNG has no `<text>` left in it: no text engine
+ * lays the words out a second time.
  */
 import { initWasm, Resvg } from '@resvg/resvg-wasm';
 import resvgWasm from '@resvg/resvg-wasm/index_bg.wasm';

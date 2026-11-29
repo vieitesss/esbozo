@@ -536,16 +536,12 @@ function pngOptions(theme: Theme, request: PngRequest): PngOptions {
 }
 
 async function anchor(request: AnchorRequest): Promise<Edited> {
-  // The runner reads "" as null, so an empty path arrives as no path at all.
   const scenePath = request.scenePath ?? '';
   return saveEnd(anchorEditOf(anchorWords(request)), scenePath, anchorScene);
 }
 
 async function snap(request: SnapRequest): Promise<Edited> {
-  // The runner reads "" as null, so an empty path arrives as no path at all.
   const scenePath = request.scenePath ?? '';
-  // The runner reads "" as null, so an empty word arrives as no word at all:
-  // give it back the empty word that was typed, and judge that.
   const words = snapEditOf({
     elementId: request.elementId ?? '',
     end: request.end ?? '',
@@ -618,7 +614,6 @@ async function describe(): Promise<Described> {
  * there is no PNG to name.
  */
 async function names(request: NamesRequest): Promise<Names> {
-  // The runner reads "" as null, so an empty name arrives as no name at all.
   const fileName = request.fileName ?? '';
   return {
     ...ok(),
@@ -631,7 +626,6 @@ async function names(request: NamesRequest): Promise<Names> {
   };
 }
 
-/** Every command the core has, by kind, with the request keys it takes. */
 const COMMANDS = {
   render: command<RenderRequest>(['source', 'fontPath'], render),
   check: command<CheckRequest>(['source', 'fontPath', 'cssPath'], check),

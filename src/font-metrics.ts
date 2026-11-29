@@ -59,7 +59,7 @@ export function measureFontBytes(bytes: Uint8Array): Metrics {
 
   return {
     // The same accumulation `opentype.js` does, in the same order, so the two
-    // agree to the last bit and not just to the hundredth the Renderer prints.
+    // agree to the last bit.
     advance: (text, size) => {
       const scale = (1 / unitsPerEm) * size;
       let width = 0;

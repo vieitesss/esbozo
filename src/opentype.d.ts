@@ -1,7 +1,4 @@
-/**
- * The parts of `opentype.js` this project uses. The package ships no type
- * declarations, and parsing a font is all `png` needs.
- */
+/** The parts of `opentype.js` this project uses; the package ships no type declarations. */
 declare module 'opentype.js' {
   export class Font {
     constructor(options: FontOptions);

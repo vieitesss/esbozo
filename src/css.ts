@@ -2,7 +2,7 @@
  * The stylesheet subset `ez png` reads, and the one colour resolver both the
  * stylesheet pass and the SVG pass use.
  *
- * The subset, documented for whoever writes the site's CSS:
+ * The subset, for whoever writes the site's CSS:
  *
  *   - The light theme is the custom properties declared in `:root` or `html`
  *     blocks.
@@ -27,8 +27,6 @@
  *     space syntax, percentages allowed) or one of the CSS named colours.
  *     Anything else is reported as unresolved rather than passed to resvg,
  *     which would paint it black.
- *
- * Everything here is pure: text in, values out, no I/O and no state.
  */
 
 const THEMES = ['light', 'dark'] as const;

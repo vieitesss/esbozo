@@ -31,7 +31,6 @@ const EPSILON = 0.01;
 
 const GLYPH_GAP = 0.5;
 
-/** The font units per em a file is assumed to use when it does not say. */
 const DEFAULT_UNITS_PER_EM = 1000;
 
 export interface Box {
@@ -52,9 +51,7 @@ export interface Line {
   baseline: number;
   /**
    * The offset in the words of every glyph boundary this line draws: one more
-   * than its characters, so a caret between any two glyphs has one place. A run
-   * of spaces a wrapped line swallowed is one drawn space, and the boundary
-   * after it is where the next word starts.
+   * than its characters, so a caret between any two glyphs has one place.
    */
   boundaries: readonly number[];
   top: number;
@@ -146,8 +143,8 @@ export interface DrawnLine {
 
 /**
  * Where the drawing put one line's glyph boundaries and the box of each of its
- * glyphs, as the engine that draws them laid them out: one more boundary than
- * the line's characters, so a caret between any two glyphs has one place.
+ * glyphs, as the engine that draws them laid them out.
+ *
  * Layout cannot answer this from the font file — a glyph the font lacks is a
  * fallback font's, and a run that reads right to left is laid out right to
  * left — so the caller that draws the words hands in where its glyphs went.
@@ -563,7 +560,7 @@ function round(value: number): number {
   return Math.round(value * 10) / 10;
 }
 
-/** A copy of the bytes as the ArrayBuffer opentype.js parses. */
+/** A copy of the bytes as the `ArrayBuffer` `opentype.js` parses. */
 function arrayBufferOf(bytes: Uint8Array): ArrayBuffer {
   return bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer;
 }
