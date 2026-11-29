@@ -25,7 +25,6 @@ export async function servedFolder(): Promise<SceneFolder | null> {
     name: listing.folder,
     readOnly: listing.readOnly,
 
-    // Asked every time, so a Scene made in this page is in the next list.
     async listScenes(): Promise<string[]> {
       const listed = await askListing();
       if (listed === null) {
@@ -48,10 +47,6 @@ export async function servedFolder(): Promise<SceneFolder | null> {
   };
 }
 
-/**
- * The folder's name, its Scenes and whether it refuses writes; `null` only when
- * the API is not there at all, which is what a page without a server answers.
- */
 async function askListing(): Promise<SceneListing | null> {
   const response = await ask(SCENES_API);
   if (response.status === 404) {
@@ -68,7 +63,6 @@ async function askListing(): Promise<SceneListing | null> {
   return listed;
 }
 
-/** One request to the save API. A server that is not there is an error, not a folder. */
 async function ask(path: string, body?: unknown): Promise<Response> {
   const init: RequestInit =
     body === undefined
