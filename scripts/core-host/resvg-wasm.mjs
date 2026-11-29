@@ -6,9 +6,6 @@
  * (`internal/resvg`), so this shim is the seam: the constructor hands the SVG
  * and the module's own options JSON to the host, and `render().asPng()` answers
  * the PNG it drew, which keeps `src/png.ts` exactly what the CLI runs.
- *
- * No font crosses this seam: `src/png.ts` turns the Scene's words into outlines
- * before resvg sees them, so resvg is never asked to lay text out.
  */
 
 import { host } from '../../src/core-host.js';
