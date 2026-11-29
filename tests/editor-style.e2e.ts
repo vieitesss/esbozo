@@ -67,7 +67,7 @@ test('every style control changes the selected Element in the saved Scene', asyn
   // One pick per row, each its own autosaved edit; the Scene after all of them
   // is what proves none was lost or written over another.
   await control(ui, 'Rough: cartoonist').click();
-  await control(ui, 'Stroke: extra').click();
+  await control(ui, 'Weight: extra').click();
   await control(ui, 'Line: dotted').click();
   await control(ui, 'Fill: cross').click();
   await control(ui, 'Grey: grey 5').click();
@@ -107,15 +107,15 @@ test('the menu offers only the controls the selection can use', async ({ app, br
   // words that take a size and an alignment of their own on the block the shaft
   // gives them.
   await clickScene(ui, { x: 200, y: 280 }, [], MIXED);
-  await expect(control(ui, 'Head ←: dot')).toBeVisible();
-  await expect(control(ui, 'Head →: bar')).toBeVisible();
+  await expect(control(ui, 'Head start: dot')).toBeVisible();
+  await expect(control(ui, 'Head end: bar')).toBeVisible();
   await expect(control(ui, 'Rough: cartoonist')).toBeVisible();
   await expect(control(ui, 'Align: centre')).toBeVisible();
   await expect(control(ui, 'Corners: sharp')).toBeVisible();
   await expectNoControl(ui, ['Fill: hachure', 'Grey: grey 5']);
 
-  await control(ui, 'Head ←: dot').click();
-  await control(ui, 'Head →: bar').click();
+  await control(ui, 'Head start: dot').click();
+  await control(ui, 'Head end: bar').click();
   let scene = await savedScene(ui);
   expect(scene.elements.find((element) => element.id === 'shaft')?.heads).toEqual({
     start: 'dot',
@@ -127,7 +127,7 @@ test('the menu offers only the controls the selection can use', async ({ app, br
   await clickScene(ui, { x: 277, y: 110 }, [], MIXED);
   await expect(control(ui, 'Size: L')).toBeVisible();
   await expect(control(ui, 'Align: centre')).toBeVisible();
-  await expectNoControl(ui, ['Rough: cartoonist', 'Stroke: extra', 'Corners: round']);
+  await expectNoControl(ui, ['Rough: cartoonist', 'Weight: extra', 'Corners: round']);
 
   await control(ui, 'Size: L').click();
   await control(ui, 'Align: centre').click();

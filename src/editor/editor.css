@@ -577,9 +577,9 @@ esbozo-editor .style-note {
   right: 16px;
   top: 50%;
   transform: translateY(-50%) rotate(-0.45deg);
-  width: 312px;
+  width: 220px;
   max-height: calc(100vh - 44px);
-  padding: 13px 14px;
+  padding: 12px 13px;
   background: color-mix(in srgb, var(--paper) 96%, var(--ink));
   border: 1px solid var(--line-strong);
   border-radius: 4px;
@@ -594,29 +594,39 @@ esbozo-editor .style-note {
 
 esbozo-editor .style-note .head {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
-  justify-content: space-between;
-  gap: 8px;
+  gap: 5px 6px;
   margin-bottom: 8px;
 }
 
-esbozo-editor .style-note .head b { font-family: var(--font-hand); font-weight: 400; font-size: 15px; }
-esbozo-editor .style-note .head span { color: var(--muted); font-family: var(--font-mono); font-size: 9.5px; }
+esbozo-editor .style-note .head b { flex: 1 1 100%; font-family: var(--font-hand); font-weight: 400; font-size: 15px; }
+esbozo-editor .style-note .head span { margin-left: auto; color: var(--muted); font-family: var(--font-mono); font-size: 9.5px; }
 
-esbozo-editor .style-note .group + .group {
+/* Order sits in the header: the words are the registry's until icons replace
+   them, so they stay a size down to fit beside the id. */
+esbozo-editor .style-note .head .acts { flex: 1 1 auto; }
+esbozo-editor .style-note .head .acts button { padding: 2px 4px; font-size: 10px; }
+
+esbozo-editor .style-note .group.ruled {
   margin-top: 9px;
   padding-top: 8px;
   border-top: 1px dashed var(--line-strong);
 }
 
-esbozo-editor .style-note .row { display: flex; align-items: center; gap: 8px; margin: 5px 0; }
+esbozo-editor .style-note .row {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 2px;
+  margin: 6px 0;
+}
 
 esbozo-editor .style-note .row-label {
-  width: 60px;
-  flex: none;
   color: var(--muted);
-  font-size: 9.5px;
-  letter-spacing: 0.06em;
+  font-family: var(--font-mono);
+  font-size: 8.5px;
+  letter-spacing: 0.09em;
   text-transform: uppercase;
   white-space: nowrap;
 }
@@ -645,6 +655,23 @@ esbozo-editor .style-note .seg.greys button {
 }
 
 esbozo-editor .style-note .seg.greys button[aria-pressed="true"] { outline: 1.5px solid var(--ink); outline-offset: 1px; }
+
+/* The Size row is one track: a shared bed, and the pressed segment filled in. */
+esbozo-editor .style-note .seg.track {
+  gap: 0;
+  padding: 2px;
+  border-radius: 7px;
+  background: var(--line);
+}
+
+esbozo-editor .style-note .seg.track button {
+  flex: 1;
+  text-align: center;
+  border-radius: 5px;
+}
+
+esbozo-editor .style-note .seg.track button:hover { background: var(--line-strong); color: var(--ink); }
+esbozo-editor .style-note .seg.track button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
 
 esbozo-editor .style-note .mix { font-family: var(--font-hand); font-size: 10.5px; color: var(--muted); }
 

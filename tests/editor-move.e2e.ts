@@ -342,11 +342,11 @@ test('dragging an arrow Snapped at both ends moves nothing and keeps both Snaps'
 
   // The arrow is still selected, and a Snap is on at each end: the drag did not
   // let either go.
-  await expect(screen.getByRole('button', { name: 'Start Snap' })).toHaveAttribute(
+  await expect(screen.getByRole('button', { name: 'Snap start' })).toHaveAttribute(
     'aria-pressed',
     'true',
   );
-  await expect(screen.getByRole('button', { name: 'End Snap' })).toHaveAttribute(
+  await expect(screen.getByRole('button', { name: 'Snap end' })).toHaveAttribute(
     'aria-pressed',
     'true',
   );
@@ -361,7 +361,7 @@ test('nudging an arrow Snapped at both ends moves nothing and keeps both Snaps',
   await openEditor(ui, { A: { 'snapped.json': SNAPPED_SOURCE } }, 'snapped.json');
 
   await clickScene(ui, { x: 230, y: 80 }, [], SNAPPED);
-  await expect(screen.getByRole('button', { name: 'End Snap' })).toHaveAttribute(
+  await expect(screen.getByRole('button', { name: 'Snap end' })).toHaveAttribute(
     'aria-pressed',
     'true',
   );
@@ -374,11 +374,11 @@ test('nudging an arrow Snapped at both ends moves nothing and keeps both Snaps',
     { x: 160, y: 80, snap: 'from' },
     { x: 300, y: 80, snap: 'to' },
   ]);
-  await expect(screen.getByRole('button', { name: 'Start Snap' })).toHaveAttribute(
+  await expect(screen.getByRole('button', { name: 'Snap start' })).toHaveAttribute(
     'aria-pressed',
     'true',
   );
-  await expect(screen.getByRole('button', { name: 'End Snap' })).toHaveAttribute(
+  await expect(screen.getByRole('button', { name: 'Snap end' })).toHaveAttribute(
     'aria-pressed',
     'true',
   );
