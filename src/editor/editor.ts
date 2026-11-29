@@ -166,7 +166,12 @@ class EsbozoEditorElement extends HTMLElement {
     zoomToFit: () => this.#zoomToFit(),
     resetZoom: () => this.#resetZoom(),
     placeRailAtEdge: (side) => this.#rail.placeAtEdge(side),
-    resetNotePlace: () => this.#noteDrag.reset(),
+    resetNotePlace: () => {
+      // Back at the right edge, the note may now sit on the selection, so the
+      // view makes room for it exactly as a drop does.
+      this.#noteDrag.reset();
+      this.#refresh();
+    },
     openFolder: () => void (this.#connection.served ? this.#showNote() : this.#connection.pick()),
   };
 
