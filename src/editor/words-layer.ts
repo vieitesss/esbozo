@@ -39,6 +39,10 @@ interface DrawnWords {
   readonly washes: SVGRectElement[];
 }
 
+/**
+ * The caller drops the previous frame's layer and washes before the page
+ * changes.
+ */
 export function drawWords(overlay: SVGGElement, ink: WordsInk): DrawnWords {
   const { layout, block, glyphs, shift, state, pageBox } = ink;
   const layer = document.createElementNS(SVG_NS, 'g');
