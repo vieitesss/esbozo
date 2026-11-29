@@ -244,6 +244,7 @@ export function cornerSwitched(scene: Scene, bend: Bend, corner: Corner): Edited
   return edited(scene, replaced(scene.elements, new Set([bend.id]), () => next));
 }
 
+/** Returns null when the Shaft is missing or the removal would leave a two-point self-loop. */
 export function bendRemoved(scene: Scene, bend: Bend): Edited | null {
   const element = scene.elements.find((candidate) => candidate.id === bend.id);
   if (element === undefined || !isShaft(element) || !mayRemove(element)) {

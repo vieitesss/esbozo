@@ -10,6 +10,7 @@ import { sceneFile } from './paint.js';
 const NUDGE_BURST_MS = 800;
 
 export interface HandHost {
+  /** Whether the active Scene may be written: read-only refuses edits and undo/redo. */
   readonly writable: () => boolean;
   readonly save: (scene: Scene) => void;
   readonly onChange?: () => void;
@@ -89,6 +90,7 @@ export class Hand {
     return this.#picked.spend();
   }
 
+  /** Read-only refuses before the Scene is touched. Unchanged bytes record no history step and write nothing. */
   land(edit: Edited | null, amend = false): void {
     if (edit === null || !this.#host.writable()) {
       return;
@@ -117,6 +119,7 @@ export class Hand {
     this.#nudgedAt = this.#now();
   }
 
+  /** Returns false when the Shaft is missing, so callers can refresh if needed. */
   switchCorner(bend: Bend, corner: Corner): boolean {
     const edit = cornerSwitched(this.#scene, bend, corner);
     if (edit === null) {
@@ -126,6 +129,7 @@ export class Hand {
     return true;
   }
 
+  /** Returns false when the Shaft is missing or the removal would leave a two-point self-loop. */
   removeBend(bend: Bend): boolean {
     const edit = bendRemoved(this.#scene, bend);
     if (edit === null) {
@@ -144,10 +148,12 @@ export class Hand {
     this.land(pasted(this.#scene, elements, landing));
   }
 
+  /** Never consumes a step when read-only. */
   undo(): void {
     this.#restore(() => this.#history.undo());
   }
 
+  /** Never consumes a step when read-only. */
   redo(): void {
     this.#restore(() => this.#history.redo());
   }
