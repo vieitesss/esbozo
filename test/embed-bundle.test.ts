@@ -30,8 +30,16 @@ test('ez bundle writes one versioned module, and a second run replaces it', asyn
 
   const first = await ez(['bundle', folder], ROOT);
   assert.equal(first.code, 0, first.stderr);
-  assert.equal(first.stdout.trim(), path, 'the command prints the file it wrote');
-  assert.deepEqual(await readdir(folder), [BUNDLE], 'one file, and nothing beside it');
+  assert.equal(
+    first.stdout,
+    `${path}\n${join(folder, 'Kalam-Regular.ttf')}\n${join(folder, 'OFL.txt')}\n`,
+    'the command prints every file it wrote, the module first',
+  );
+  assert.deepEqual(
+    (await readdir(folder)).sort(),
+    [BUNDLE, 'Kalam-Regular.ttf', 'OFL.txt'].sort(),
+    'the module, the font a page fetches by default, and that font\'s licence',
+  );
 
   const bytes = await readFile(path, 'utf8');
   assert.notEqual(bytes, 'the bundle from yesterday');
@@ -50,6 +58,26 @@ test('ez bundle writes one versioned module, and a second run replaces it', asyn
   const second = await ez(['bundle', folder], ROOT);
   assert.equal(second.code, 0, second.stderr);
   assert.equal(await readFile(path, 'utf8'), bytes, 'a second run writes the same bytes');
+});
+
+test('the font and licence beside the module are the bytes the binary carries', async () => {
+  const folder = await tempFolder('esbozo-bundle-');
+  const run = await ez(['bundle', folder], ROOT);
+  assert.equal(run.code, 0, run.stderr);
+
+  // Turned-up files of the same name are replaced, as the module is: a stale
+  // font left by an older run must not survive the run that updates it.
+  await writeFile(join(folder, 'Kalam-Regular.ttf'), 'an older font', 'utf8');
+  await writeFile(join(folder, 'OFL.txt'), 'an older licence', 'utf8');
+  assert.equal((await ez(['bundle', folder], ROOT)).code, 0);
+
+  // The page with no `font` attribute fetches `./Kalam-Regular.ttf`, so what
+  // lands beside the module is exactly the font the core measures with.
+  assert.deepEqual(
+    await readFile(join(folder, 'Kalam-Regular.ttf')),
+    await readFile(join(ROOT, 'fonts', 'Kalam-Regular.ttf')),
+  );
+  assert.deepEqual(await readFile(join(folder, 'OFL.txt')), await readFile(join(ROOT, 'fonts', 'OFL.txt')));
 });
 
 test('the bundle stays inside its size budget, Rough.js and all', async () => {

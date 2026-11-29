@@ -30,6 +30,13 @@ var CoreBundle []byte
 //go:embed fonts/Kalam-Regular.ttf
 var Kalam []byte
 
+// KalamLicence is Kalam's licence, `fonts/OFL.txt`, which `ez bundle` writes
+// beside the font it writes: a host that copies the folder `ez bundle` made
+// carries the terms the font is offered under, with no second download.
+//
+//go:embed fonts/OFL.txt
+var KalamLicence []byte
+
 // FontMetrics is what `opentype.js` makes of Kalam, written by the build and
 // answered to the core as `bundledFontMetrics`. A Layout only ever asks the
 // parse for advance widths, and building every glyph object costs ~91 ms of
