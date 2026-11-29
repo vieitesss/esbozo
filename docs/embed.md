@@ -162,4 +162,4 @@ A blog host adds page-specific glue around the element, such as figure layout ar
 
 ## Size
 
-The bundle is one minified file, Rough.js and the editor's stylesheet included, of about 60 kB gzipped. `test/embed-bundle.test.ts` measures it and prints the number on every run, and fails if it grows past 64 kB gzipped, so a dependency that quietly doubles it cannot land unnoticed.
+The bundle is one minified file, Rough.js and the editor's stylesheet included, of about 66 kB gzipped. `test/embed-bundle.test.ts` measures it and prints the number on every run, and fails if it grows past 68 kB gzipped, so a dependency that quietly doubles it cannot land unnoticed.
