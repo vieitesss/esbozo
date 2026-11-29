@@ -82,7 +82,7 @@ async function keptPlace(ui: Ui): Promise<{ x: number; y: number } | null> {
   return raw === null ? null : (JSON.parse(raw) as { x: number; y: number });
 }
 
-/** The place page storage keeps for the note, or null while it keeps none. */
+/** The place page storage keeps for the note; throws when it kept none. */
 async function placeKept(ui: Ui, where: string): Promise<{ x: number; y: number }> {
   const kept = await keptPlace(ui);
   if (kept === null) {

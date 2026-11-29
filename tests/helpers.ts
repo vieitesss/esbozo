@@ -775,9 +775,8 @@ export const EDGE_1366: View = { zoom: 1, panX: 133, panY: 304 };
 
 /**
  * A box whose right end reaches under a Style row once the note is open, and a
- * second box for the same click to aim at: the axis for a double-click whose
- * second press lands on a Style button rather than on the note's paper. The box
- * is `muted` and the press is over `Tone: ink`, so an applied Style is visible.
+ * second box the same click must leave alone. The box is `muted` and the press
+ * lands on `Grey: grey 0`, so a Style the press applied would show.
  */
 export const PRESS_SCENE = {
   version: 1,
@@ -876,8 +875,8 @@ export const TETHER_SCENE = {
 export const TETHER: View = { zoom: 1, panX: 400, panY: 330 };
 
 /**
- * One bar wider than the room left of the note at 1366×768: no pan can
- * clear the note, so the view zooms out just far enough to show it beside.
+ * One bar wider than the room left of the note at 1366×768: no sideways pan can
+ * clear the note, so the view pans the bar above or below it instead.
  */
 export const WIDE_SCENE = {
   version: 1,
