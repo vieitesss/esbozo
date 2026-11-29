@@ -1,13 +1,3 @@
-/**
- * The element's own markup: the paper, the painted Scene's layer, the overlay,
- * the tool rail, the status line and the
- * notes the editor opens over the page.
- *
- * It is one string, set once when the element connects, and every node the
- * editor and the page hold is read back from it by its class. Keeping it here
- * means a change to the chrome is a change to markup alone: nothing in it decides
- * anything, and nothing in the editor draws it.
- */
 import { PRIMARY_SCENE_EXTENSION } from '../paths.js';
 import { actionById } from './actions.js';
 import { railMarkup } from './rail.js';
@@ -16,10 +6,6 @@ const SVG_NS = 'http://www.w3.org/2000/svg';
 const DOT_SPACING = 22;
 const DOT_RADIUS = 1.1;
 
-/**
- * One action's key, as the Shortcuts sheet writes it: read from the action that
- * answers it, so a rebound key moves the sheet with the key press.
- */
 function keyOf(id: string): string {
   const action = actionById(id);
   if (action === null) {
@@ -28,12 +14,6 @@ function keyOf(id: string): string {
   return action.primary;
 }
 
-/**
- * The chrome the element puts on the page before it draws anything. The notes it
- * opens over the paper — the sheet, the palette and the Scenes note — are
- * siblings here, because the stack is what layers them: the note asked for last
- * is painted on top, so their order in this string is not one.
- */
 export const SHELL = `
 <div class="board">
 <div class="surface">

@@ -28,8 +28,6 @@
       show(chosen);
     };
     document.addEventListener('DOMContentLoaded', () => {
-      // The button exists only now, so the theme the page started with is what
-      // labels it: a page that opened dark offers Light, not Dark.
       show(document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light');
       document.querySelector('.theme').addEventListener('click', toggle);
     });
