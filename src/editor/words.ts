@@ -63,6 +63,10 @@ function clamp(value: number, low: number, high: number): number {
   return Math.max(low, Math.min(value, high));
 }
 
+/**
+ * A Label that is not words stops being a Label; a Text's own words are the
+ * caller's to keep or to delete.
+ */
 export function withWords(element: Element, words: string, layout: Layout): Element {
   if (element.type === 'text') {
     return { ...element, content: words };
