@@ -127,10 +127,6 @@ function pageOfBounds(bounds: readonly Box[]): Box {
   };
 }
 
-/**
- * The box an Element covers, a Label's words included: what `pageBounds` joins
- * into the page, and what the Editor selects and fits by.
- */
 function elementBounds(
   element: Element,
   byId: ReadonlyMap<string, Element>,
@@ -168,14 +164,6 @@ interface Extent {
   bottom: number;
 }
 
-/**
- * The box an outlined Element's ink reaches, out of the very paths that draw
- * it: the box the Element occupies, grown by the extremes those paths reach and
- * by half the stroke centred on them. The drawn line is the answer, at every
- * roughness, stroke width and corner radius, so no estimate of what Rough.js
- * might do can shrink the ink a person sees or stretch the box a flat Element
- * is picked by.
- */
 function inkOf(box: Box, element: OutlinedElement, drawables: readonly Drawable[]): Box {
   let ink: Extent | null = null;
   for (const drawable of drawables) {
@@ -281,18 +269,13 @@ function extendWithCurve(
   }
 }
 
-/** A bend point as a Shaft draws it: one of its own points between the ends. */
 interface DrawnBend {
-  /** The `points` index it is stored at: the index a handle names. */
   readonly index: number;
   readonly at: Point;
-  /** The corner it turns by: its own, or the Shaft's where it writes none. */
   readonly corner: Corner;
 }
 
-/** A dot halfway along one segment of a Shaft's ink, where a pull adds a bend point. */
 interface DrawnDot {
-  /** The `points` index a pull there inserts at. */
   readonly index: number;
   readonly at: Point;
 }
@@ -321,21 +304,16 @@ export interface DrawnGeometry {
   readonly ends: readonly [Point, Point] | null;
   /** The path a Shaft draws, its ends resolved and a covered bend's ink stopped, or null. */
   readonly path: ShaftPath | null;
-  /** The heads drawn on a Shaft's ends. */
   readonly heads: readonly HeadInk[];
-  /** The bend points a Shaft turns by, in drawing order. */
   readonly bends: readonly DrawnBend[];
-  /** The dots halfway along the segments of a Shaft's ink. */
   readonly dots: readonly DrawnDot[];
   /** The Label's words as Layout placed them, or null where it has none. */
   readonly words: Block | null;
   /** The box a Label's ink paints, glyph overhang included, or null. */
   readonly label: Box | null;
-  /** The width of the stroke the Element draws with. */
   readonly strokeWidth: number;
 }
 
-/** One answer, made when it is first asked for and kept after. */
 function made<T>(make: () => T): () => T {
   let built = false;
   let value!: T;
@@ -348,27 +326,18 @@ function made<T>(make: () => T): () => T {
   };
 }
 
-/** The shaft this Element draws, or null where it draws no path of its own. */
 function shaftOf(element: Element): ArrowOrLineElement | null {
   return element.type === 'arrow' || element.type === 'line' ? element : null;
 }
 
-/** The drawables an outlined Element is drawn with, and the generator that made them. */
 interface Outlines {
   readonly generator: RoughGenerator;
   readonly fills: readonly Drawable[];
   readonly outlines: readonly Drawable[];
 }
 
-/**
- * One Element's drawn geometry, worked out a piece at a time: a pick that only
- * wants the ink does not measure a Label, and a Snap that only wants the ends
- * does not roughen a bent shaft into its box.
- */
 class Drawn implements DrawnGeometry {
-  /** The Element as given: a bend point of a gesture in flight is still where it holds it. */
   readonly #given: Element;
-  /** The Element as the SVG draws it, rounded like a saved Scene. */
   readonly #element: Element;
   readonly #byId: ReadonlyMap<string, Element> | undefined;
   readonly #layout: Layout | undefined;
@@ -464,10 +433,6 @@ class Drawn implements DrawnGeometry {
     return strokeWidthOf(this.#element);
   }
 
-  /**
-   * The SVG that draws this very geometry. Kept beside the query so the ink a
-   * press reads and the ink the page shows come from one Roughening of one path.
-   */
   svg(): string {
     const element = this.#element;
     const shaft = shaftOf(element);
