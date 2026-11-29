@@ -1129,6 +1129,10 @@ export class Gestures {
       this.#host.layout(),
       (element) => page.ink(element),
     );
+    // A double-click opens the words under its first click: selecting what it
+    // landed on can dock the note and pan the view, so what the second click
+    // sees is not what the person aimed at. The press is recorded before any of
+    // that.
     this.#press = {
       id: pick?.element.id ?? null,
       at: viewport.screenPoint(event),
