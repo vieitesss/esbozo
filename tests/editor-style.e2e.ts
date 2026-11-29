@@ -8,16 +8,18 @@ import { afterAll, expect } from 'e2e';
 import {
   EMPTY,
   MIXED,
+  THREE,
   clickScene,
   expectSvgMatchesCli,
   openEditor,
   openNewScene,
   savedScene,
+  settle,
 } from './helpers.ts';
 import type { Ui, View } from './helpers.ts';
 import { shot } from './pixels.ts';
 import type { Rect } from './pixels.ts';
-import { SCENE_SOURCE, MIXED_SOURCE, control } from './editor-shared.ts';
+import { SCENE_SOURCE, MIXED_SOURCE, THREE_SOURCE, control } from './editor-shared.ts';
 import { removeTempFolders } from '../test/temp.ts';
 
 afterAll(removeTempFolders);
@@ -40,6 +42,65 @@ test('the Style note is open only while something is selected', async ({ app, br
 
   await ui.browser.keyboard.press('Escape');
   await expect(ui.screen.getByRole('dialog', 'Style')).toBeHidden();
+});
+
+/**
+ * The outside of the note's own border at 1280×510, and the paper just inside
+ * it: the note rests at its right edge, 16px in and 220 wide, and its cap is the
+ * window's 510 less 44, so its card runs 1044…1264 across and 22…489 down. A row
+ * that hangs past that border paints ink on the bare paper below it.
+ */
+const BELOW_BORDER: Rect = { x: 1050, y: 491, width: 175, height: 18 };
+
+/** The last rows the card has room to paint, just inside that border. */
+const INSIDE_BORDER: Rect = { x: 1050, y: 450, width: 175, height: 30 };
+
+/**
+ * How many pixels of the note's drawing sit out of sight inside its own card: a
+ * note that keeps more rows than it shows scrolls them, rather than hanging them
+ * past its border, or cutting them off where nothing can reach them.
+ */
+function hiddenRows(browser: Ui['browser']): Promise<number> {
+  return browser.evaluate(() => {
+    const note = document.querySelector('esbozo-editor .style-note');
+    if (!(note instanceof HTMLElement)) {
+      throw new Error('no Style note to measure');
+    }
+    let hidden = 0;
+    for (const box of [note, ...note.querySelectorAll('div')]) {
+      hidden = Math.max(hidden, box.scrollHeight - box.clientHeight);
+    }
+    return hidden;
+  });
+}
+
+test('a note taller than the window scrolls its rows inside its border', async ({
+  app,
+  browser,
+  screen,
+}) => {
+  const ui = { app, browser, screen };
+  await openEditor(ui, { A: { 'scene.json': THREE_SOURCE } }, 'scene.json');
+
+  // Three Rectangles: the tallest note the Style note opens.
+  await clickScene(ui, { x: 100, y: 70 }, [], THREE);
+  await clickScene(ui, { x: 200, y: 220 }, ['Shift'], THREE);
+  await clickScene(ui, { x: 430, y: 130 }, ['Shift'], THREE);
+  await expect(screen.getByRole('dialog', 'Style')).toContainText('3 Elements');
+
+  // The window shrinks to less than the rows need. The note keeps its cap and
+  // scrolls what it cannot show, so no row of it hangs past its own border and
+  // off the bottom of the page.
+  await browser.setViewport({ width: 1280, height: 510 });
+  await settle(ui);
+  const page = await shot(ui);
+  expect(page.darkCount(INSIDE_BORDER, 0.6), 'the note paints its rows down to its card').toBeGreaterThan(
+    0,
+  );
+  expect(page.darkCount(BELOW_BORDER, 0.6), 'and none of them past its own border').toBe(0);
+
+  // The rows it cannot show are a scroll away, not gone.
+  expect(await hiddenRows(browser), 'the note keeps more rows than it shows').toBeGreaterThan(0);
 });
 
 test('the note names the one Text a new Scene holds, once it is placed', async ({ app, browser, screen }) => {
