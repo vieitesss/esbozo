@@ -37,6 +37,11 @@ func runBundle(argv []string, stdout, stderr io.Writer) int {
 			fmt.Fprintf(stderr, "cannot write %s: %s\n", file.path, nodeerr.Message(err, file.path, false))
 			return exitWriteFailed
 		}
+	}
+	// Printed once every file landed: a run that fails says nothing on stdout.
+	// The files it did write stay, because the module is replaced in place and
+	// taking them back would take the host's previous bundle with them.
+	for _, file := range files {
 		fmt.Fprintln(stdout, file.path)
 	}
 	return exitOK
