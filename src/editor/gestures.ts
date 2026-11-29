@@ -955,6 +955,8 @@ export class Gestures {
   }
 
   anyPress = (event: PointerEvent): void => {
+    // A press the note answered itself never reaches here, so anything that does
+    // is a new gesture: no click is owed to the press that opened the words.
     this.#cancelledClick = false;
     const text = this.#host.typing.text();
     // Any button, not the left one only: a middle or a right press takes the
