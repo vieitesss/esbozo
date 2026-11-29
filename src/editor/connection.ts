@@ -21,7 +21,7 @@ interface ConnectionHost {
    * open made of it. The word comes with the Scene because the page hangs its
    * rail against the status corner, and the corner is as tall as that word: a
    * page that placed the rail before the word arrived would hang it over the
-   * save message its own open wrote, or over the room a vanished error left (O2).
+   * save message its own open wrote, or over the room a vanished error left (#29 O2).
    */
   show(scene: Scene, target: SaveTarget, status: SavedState): void;
   forget(): void;
