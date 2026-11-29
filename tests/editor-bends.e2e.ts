@@ -1641,8 +1641,8 @@ describe('a double-click on a bend handle', () => {
 
     await clickScene(ui, ON_BEND_ON, [], SHAPES);
     await settle(ui);
-    // The note is docked beside the selection, and the arrow the pair edits
-    // carries words of its own.
+    // The note rests over the page while the pair is selected, and the arrow the
+    // pair edits carries words of its own.
     await expect(screen.getByRole('dialog', 'Style')).toBeVisible();
     await doubleClickScene(ui, ON_BEND_BEND, SHAPES);
 

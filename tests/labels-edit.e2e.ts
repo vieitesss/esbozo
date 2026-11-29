@@ -40,10 +40,10 @@ const PRESS_SOURCE = JSON.stringify(PRESS_SCENE, null, 2);
 
 /**
  * The page point a press has to take so that `far` finds it and, once the note
- * has docked over the pointer, `Grey: grey 0` does too: page 1062, 434, which
- * `PRESS` makes scene 912, 114. `far` reaches there before the dock (its box is
- * page 850…1090 × 360…440, so the point keeps 6 page pixels to its bottom edge),
- * and the note's swatch covers it after (page 1058…1079 × 428…447). Pressing a
+ * is open over the pointer, `Grey: grey 0` does too: page 1062, 434, which
+ * `PRESS` makes scene 912, 114. `far` reaches there before the note opens (its
+ * box is page 850…1090 × 360…440, so the point keeps 6 page pixels to its bottom
+ * edge), and the note's swatch covers it after (page 1058…1079 × 428…447). Pressing a
  * row that already holds its value writes nothing, so the row is a grey the box
  * does not have.
  */
@@ -405,8 +405,8 @@ describe('labels edit', () => {
     const ui = { app, browser, screen };
     await openEditor(ui, { A: { 'press.json': PRESS_SOURCE } }, 'press.json');
 
-    // `far` reaches under where the note docks: the first press selects it and
-    // the note slides over the pointer, so the second press of the double-click
+    // `far` reaches under where the note rests: the first press selects it and
+    // the note opens over the pointer, so the second press of the double-click
     // lands on `Grey: grey 0`, a row that would change the box. The words that
     // open are still `far`'s, and the click Chromium follows every press with is
     // the press's own: it applies no Style.
@@ -434,8 +434,8 @@ describe('labels edit', () => {
     const ui = { app, browser, screen };
     await openEditor(ui, { A: { 'press.json': PRESS_SOURCE } }, 'press.json');
 
-    // The first click finds `far` and the note docks over the pointer; the second
-    // press, at the same point, starts on `Grey: grey 0` — where the note put it
+    // The first click finds `far` and the note opens over the pointer; the second
+    // press, at the same point, starts on `Grey: grey 0` — where the note has it
     // — and comes up on the box's paper to the left of the note, so the click
     // that closes the press never reaches the row: nothing was applied and
     // nothing is owed.

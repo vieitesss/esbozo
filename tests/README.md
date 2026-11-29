@@ -92,7 +92,7 @@ Load Snap and routing fixtures and their fitted views for attached arrows and li
 Load Arrange and Spread fixtures and their fitted views for alignment, layer order, and distribution:
 `PINNED_SCENE`, `PINNED`, `UNEVEN_SCENE`, `UNEVEN`, `LACED_SCENE`, `LACED`, `THREE_SCENE`, `THREE`, `SPREAD_SCENE`, `SPREAD`, `ARRANGE_SCENE`, `ARRANGE`, `TETHER_SCENE`, `TETHER`.
 
-Load docked Style menu clearance fixtures and their fitted views at standard and narrow viewports:
+Load Style note clearance fixtures and their fitted views at standard and narrow viewports:
 `EDGE_SCENE`, `EDGE`, `EDGE_1366`, `PRESS_SCENE`, `PRESS`, `WIDE_SCENE`, `WIDE_1366`, `LONG_SCENE`, `LONG_1366`, `SHIFTED_SCENE`, `SHIFTED`, `SHAFT_SCENE`, `SHAFT`.
 
 Load large-page and dense-word fixtures for PNG and CLI export limits:

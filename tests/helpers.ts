@@ -754,7 +754,7 @@ export const THREE: View = { zoom: 1, panX: 390, panY: 260 };
 
 /**
  * A box near the middle and one against the right edge: selecting the right-hand
- * one would put it under the docked Style menu unless the view pans clear of it.
+ * one would put it under the note unless the view pans clear of it.
  */
 export const EDGE_SCENE = {
   version: 1,
@@ -773,7 +773,7 @@ export const EDGE: View = { zoom: 1, panX: 210, panY: 320 };
 export const EDGE_1366: View = { zoom: 1, panX: 253, panY: 304 };
 
 /**
- * A box whose right end reaches under a Style row once the note docks, and a
+ * A box whose right end reaches under a Style row once the note is open, and a
  * second box for the same click to aim at: the axis for a double-click whose
  * second press lands on a Style button rather than on the note's paper. The box
  * is `muted` and the press is over `Tone: ink`, so an applied Style is visible.
@@ -875,7 +875,7 @@ export const TETHER_SCENE = {
 export const TETHER: View = { zoom: 1, panX: 400, panY: 330 };
 
 /**
- * One bar wider than the room left of the docked note at 1366×768: no pan can
+ * One bar wider than the room left of the note at 1366×768: no pan can
  * clear the note, so the view zooms out just far enough to show it beside.
  */
 export const WIDE_SCENE = {
@@ -929,8 +929,8 @@ export const LONG_SCENE = {
 export const LONG_1366: View = { zoom: 0.1, panX: -71, panY: -70 };
 
 /**
- * Three boxes on one row, the two outer ones under where the note docks. The
- * first click lands on `far`, its selection docks the note and the view pans
+ * Three boxes on one row, the two outer ones under where the note rests. The
+ * first click lands on `far`, its selection opens the note and the view pans
  * clear, which puts `other` where the pointer is for the second click.
  */
 export const SHIFTED_SCENE = {
@@ -948,7 +948,7 @@ export const SHIFTED_SCENE = {
 export const SHIFTED: View = { zoom: 1, panX: 165, panY: 320 };
 
 /**
- * An unlabelled vertical arrow that the note docks over. Its selection box has
+ * An unlabelled vertical arrow that the note rests over. Its selection box has
  * no width at all, so the clearance needs a footprint to see it. The `guide` box
  * is there only to push the page right, so the shaft lands under the note.
  */

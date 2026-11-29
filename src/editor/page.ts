@@ -103,7 +103,7 @@ interface PageHost {
 interface PageParts extends ViewportParts {
   /** The group every Element's drawing goes into. */
   readonly painted: SVGGElement;
-  /** The docked Style note, which must never sit on what it edits. */
+  /** The Style note, which floats where it was left and never sits on what it edits. */
   readonly note: HTMLElement;
 }
 

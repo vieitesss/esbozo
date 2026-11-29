@@ -34,7 +34,7 @@ const STRAY_FRAGMENT = JSON.stringify({
   elements: [{ id: 'stray', type: 'rectangle', x: 0, y: 0, width: 20, height: 20 }],
 });
 
-/** A word long enough that the grown Element reaches under the docked note. */
+/** A word long enough that the grown Element reaches under the note. */
 const HUGE_WORD = LONG_WORD + LONG_WORD + LONG_WORD;
 
 /**

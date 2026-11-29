@@ -45,12 +45,14 @@ test('the Style note is open only while something is selected', async ({ app, br
 });
 
 /**
- * The outside of the note's own border at 1280×510, and the paper just inside
- * it: the note rests at its right edge, 16px in and 220 wide, and its cap is the
- * window's 510 less 44, so its card runs 1044…1264 across and 22…489 down. A row
- * that hangs past that border paints ink on the bare paper below it.
+ * The bare paper under the note's own border at 1280×510: the note rests at its
+ * right edge, 16px in and 220 wide, and its cap is the window's 510 less 44, so
+ * its card runs 1044…1264 across and 22…489 down. A row the note cannot show
+ * but hangs below its border paints ink on that paper — from 489, the first row
+ * under the border, down to 505, the last one above the focus ring the focused
+ * canvas draws 4px inside the page's own edge.
  */
-const BELOW_BORDER: Rect = { x: 1050, y: 491, width: 175, height: 18 };
+const BELOW_BORDER: Rect = { x: 1050, y: 489, width: 175, height: 17 };
 
 /** The last rows the card has room to paint, just inside that border. */
 const INSIDE_BORDER: Rect = { x: 1050, y: 450, width: 175, height: 30 };

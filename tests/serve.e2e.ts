@@ -85,7 +85,7 @@ function elementX(scene: SavedScene, id: string): number | undefined {
 
 /**
  * A flat arrow on a box that holds the page still, well clear of the note the
- * selection docks on the right: halfway along its ink is Scene (200,300), which
+ * selection opens at the right: halfway along its ink is Scene (200,300), which
  * is where a page that may write draws the dot a press pulls a bend out of.
  */
 const FLAT_SHAFT_SCENE = {

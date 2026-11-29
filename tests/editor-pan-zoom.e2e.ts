@@ -262,7 +262,7 @@ test('G shows and hides the dot Grid', async ({ app, browser, screen }) => {
 });
 
 /**
- * A box whose far end reaches under where the note docks, and a near one to give
+ * A box whose far end reaches under where the note rests, and a near one to give
  * the page the width that puts it there.
  */
 const UNDER_SCENE = {
@@ -288,7 +288,7 @@ test('the Style note never covers the selection: the view pans clear of it', asy
   const before = (await shot(ui)).darkCentre(BESIDE, 0.6);
   expect(before.count).toBeGreaterThan(100);
 
-  // The far box sits under where the note will dock.
+  // The far box sits under where the note will rest.
   await clickScene(ui, { x: 1000, y: 80 }, [], UNDER);
   await expect(ui.screen.getByRole('dialog', 'Style')).toBeVisible();
 

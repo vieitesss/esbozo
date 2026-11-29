@@ -58,7 +58,7 @@ describe('labels ime', () => {
     await expect(screen.getByRole('textbox', { name: 'Label' })).toHaveCount(0);
     expect(await savedFiles(ui)).toEqual(before);
 
-    // The Style note docks over the page, and is no different: the words are
+    // The Style note rests over the page, and is no different: the words are
     // finished before anything it does can take the focus.
     await doubleClickScene(ui, { x: 100, y: 80 });
     await imeCompose('にほん');

@@ -45,7 +45,7 @@ const PAGE = { id: 'page', type: 'rectangle', x: 0, y: 0, width: 800, height: 56
  * An arrow through two bends: a peak at (250,150) whose legs both come down, and
  * a dip at (400,450) whose legs both go up. A menu that opens beside either lands
  * on bare paper, which is what lets a pixel count the row's own ink. The arrow
- * stays in the page's left half, so a selection never overlaps the docked note,
+ * stays in the page’s left half, so a selection never overlaps the note,
  * and no zoom moves the page to make room for it.
  */
 const ZIG_SCENE = {
@@ -91,7 +91,7 @@ const ON_INK = { x: 200, y: 260 };
 /**
  * A short arrow in the page's lower left, through one sharp bend. It is small and
  * far enough left that a bend carried to the window's own edges leaves the arrow
- * clear of the docked note, so neither the selection nor a pan makes the page
+ * clear of the note, so neither the selection nor a pan makes the page
  * move: the bend stays where the pan put it.
  */
 const EDGE_SCENE = {
