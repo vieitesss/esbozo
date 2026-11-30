@@ -10,23 +10,15 @@
 import type { RailOrientation, RailSide } from './rail.js';
 import { pageStorage } from './page-storage.js';
 
-/** The key the place is kept under, and the four legacy side words it may hold. */
 const KEY = 'esbozo.rail';
 const SIDES: readonly RailSide[] = ['top', 'bottom', 'left', 'right'];
 
-/** The stored rail place: either centre fractions with orientation, or an edge side. */
 export type RailPlace =
   | { readonly kind: 'at'; readonly x: number; readonly y: number; readonly orientation: RailOrientation }
   | { readonly kind: 'edge'; readonly side: RailSide };
 
-/** Stored centre fractions and orientation of a floating rail. */
 export type StoredPlace = Omit<Extract<RailPlace, { readonly kind: 'at' }>, 'kind'>;
 
-/**
- * The place to start at: stored centre fractions + orientation, an old bare side
- * word mapped to that edge's middle, or the top edge's middle for no value,
- * unknown text, or a throwing storage.
- */
 export function readRailPlace(from: Storage | null = pageStorage()): RailPlace {
   try {
     const kept = from?.getItem(KEY) ?? null;
@@ -60,7 +52,6 @@ export function readRailPlace(from: Storage | null = pageStorage()): RailPlace {
   }
 }
 
-/** Keep a committed drop's centre fractions and orientation for the next start. */
 export function writeRailPlace(
   place: StoredPlace,
   into: Storage | null = pageStorage(),

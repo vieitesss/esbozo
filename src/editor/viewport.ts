@@ -18,7 +18,6 @@
 import { toScene, toScreen } from './geometry.js';
 import type { Box, Point, Pointer, View } from './geometry.js';
 
-/** The page's box, in layout pixels, with its scale from client pixels. */
 interface PageBox {
   readonly left: number;
   readonly top: number;
@@ -28,33 +27,24 @@ interface PageBox {
   readonly scaleY: number;
 }
 
-/** The nodes the view writes to, and the room it maps into. */
 export interface ViewportParts {
-  /** The paper the Scene is drawn on: what the view moves inside. */
   readonly board: HTMLElement;
-  /** The wrapper the one transform is written to. */
   readonly surface: HTMLElement;
-  /** The Grid's counter-moved group, which keeps a dot its own size. */
   readonly grid: SVGGElement;
-  /** The Grid's rect, which `showGrid` puts on the page and takes off it. */
   readonly gridRect: SVGRectElement;
-  /** The overlay's counter-moved group, which keeps a handle its own width. */
   readonly overlay: SVGGElement;
-  /** The status line's zoom reading. */
   readonly zoom: HTMLElement;
 }
 
 export class Viewport {
   readonly #parts: ViewportParts;
   #view: View = { zoom: 1, panX: 0, panY: 0 };
-  /** The view the page was last moved to, so a frame that did not move it writes nothing. */
   #applied: View | null = null;
 
   constructor(parts: ViewportParts) {
     this.#parts = parts;
   }
 
-  /** Where the page looks, as the numbers a pan, a zoom and a fit change. */
   get view(): View {
     return this.#view;
   }
@@ -63,7 +53,6 @@ export class Viewport {
     this.#view = view;
   }
 
-  /** The paper's box on the page, before the view moves anything. */
   box(): PageBox {
     const board = this.#parts.board;
     const rect = board.getBoundingClientRect();
@@ -79,19 +68,16 @@ export class Viewport {
     };
   }
 
-  /** How much room the paper has, which a fitted view is measured against. */
   size(): { width: number; height: number } {
     const box = this.box();
     return { width: box.width, height: box.height };
   }
 
-  /** A pointer's place, in the Scene's own units. */
   scenePoint(pointer: Pointer): Point {
     const { x, y } = this.screenPoint(pointer);
     return toScene(this.#view, x, y);
   }
 
-  /** A pointer's place, in the pixels the overlay draws in. */
   screenPoint(pointer: Pointer): Point {
     const box = this.box();
     return {
@@ -100,7 +86,6 @@ export class Viewport {
     };
   }
 
-  /** An element's box relative to the paper, in the pixels the overlay draws in. */
   localBox(element: Element): Box {
     const page = this.box();
     const rect = element.getBoundingClientRect();
@@ -112,18 +97,15 @@ export class Viewport {
     };
   }
 
-  /** A Scene box, in the pixels the overlay draws in. */
   pageBox(box: Box): Box {
     const { zoom } = this.#view;
     return { ...toScreen(this.#view, box), width: box.width * zoom, height: box.height * zoom };
   }
 
-  /** A Scene point, in the pixels the overlay draws in. */
   pagePoint(point: Point): Point {
     return toScreen(this.#view, point);
   }
 
-  /** Move the painted Scene: one transform on the wrapper, and the counter-moves. */
   apply(): void {
     const { zoom, panX, panY } = this.#view;
     const applied = this.#applied;
@@ -147,7 +129,6 @@ export class Viewport {
     }
   }
 
-  /** The dot Grid, on or off. Its spacing is the screen's own: the view scales the paper, not the dots. */
   showGrid(on: boolean): void {
     this.#parts.gridRect.style.display = on ? '' : 'none';
   }

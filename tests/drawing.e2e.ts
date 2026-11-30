@@ -631,7 +631,7 @@ describe('a shaft placed by clicking', () => {
     await clickScene(ui, walk[1]!);
 
     // A press on the strip's own padding is a press on the page's chrome, and the
-    // board never hears it (D5): the shaft in hand keeps the points it has and
+    // board never hears it (#29 D5): the shaft in hand keeps the points it has and
     // nothing is written. Four pixels in from the strip's edge is its padding,
     // where the tiles start eight in, and the release under the click slop picks
     // no tool either.

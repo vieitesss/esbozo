@@ -19,31 +19,25 @@ import { drawnGeometry } from '../renderer.js';
 import type { Anchor, ArrowOrLineElement, Element, OutlinedElement, Point } from '../scene.js';
 import { isOutlined, snapTargetId, elementsById } from '../scene.js';
 
-/** Which end of an arrow or line: the first point, or the last. */
 export const ENDS = ['start', 'end'] as const;
 export type End = (typeof ENDS)[number];
 
-/** Whether this Element has ends a Snap can be stored on. */
 export function isShaft(element: Element): element is ArrowOrLineElement {
   return element.type === 'arrow' || element.type === 'line';
 }
 
-/** The end that is neither this one nor it. */
 function otherEnd(end: End): End {
   return end === 'start' ? 'end' : 'start';
 }
 
-/** The index of one end's point: the first, or the last, never a bend between them. */
 function endIndex(element: ArrowOrLineElement, end: End): number {
   return end === 'start' ? 0 : element.points.length - 1;
 }
 
-/** The stored point of one end: the first point or the last, whichever end it is. */
 export function endPoint(element: ArrowOrLineElement, end: End): Point {
   return element.points[endIndex(element, end)]!;
 }
 
-/** This shaft with the point at `index` replaced: every other point, bends included, is kept. */
 export function withPoint(
   element: ArrowOrLineElement,
   index: number,
@@ -54,7 +48,6 @@ export function withPoint(
   return { ...element, points: points as ArrowOrLineElement['points'] };
 }
 
-/** This shaft with one end's point replaced: the other end and every bend is kept. */
 function withEndPoint(
   element: ArrowOrLineElement,
   end: End,
@@ -63,7 +56,6 @@ function withEndPoint(
   return withPoint(element, endIndex(element, end), point);
 }
 
-/** The Element this end is attached to, or null when the end is free. */
 function attachedTo(element: ArrowOrLineElement, end: End): string | null {
   return snapTargetId(endPoint(element, end));
 }
@@ -78,23 +70,10 @@ export function snapOn(element: ArrowOrLineElement, end: End): boolean {
   return endPoint(element, end).snap !== false;
 }
 
-/**
- * The Element a two-point shaft's end may not attach to: the one its other end
- * already holds. A longer shaft may hold one Element at both ends, because the
- * bend between them is a loop.
- */
 function otherTarget(element: ArrowOrLineElement, end: End): string | null {
   return element.points.length === 2 ? attachedTo(element, otherEnd(end)) : null;
 }
 
-/**
- * The topmost Element a point is over that an end can attach to, or null over
- * paper. Only a box-like Element is a target — a Text, an arrow and a line have
- * no outline to land on — and it is found by its outline, so a Label reaching
- * outside its box is not part of the target and the empty corner of an ellipse's
- * box is not either. `skip` is the Element an end may not attach to because the
- * arrow's other end is there already.
- */
 function targetAt(
   elements: readonly Element[],
   point: Point,
@@ -150,11 +129,6 @@ export function snapTarget(
   return targetAt(elements, point, other);
 }
 
-/**
- * Turn one end's Snap switch on or off where it draws now. Off frees the end
- * where it draws and writes `"snap": false` with no Anchor; on drops `false`
- * and attaches the end to the Element under it, or leaves it free over paper.
- */
 export function withSnapSwitch(
   elements: readonly Element[],
   element: ArrowOrLineElement,
@@ -210,7 +184,6 @@ export function withEnd(
   return withEndPoint(element, end, stored);
 }
 
-/** The Anchor a drop on this target writes: the outline point nearest the drop, as fractions of the box. */
 function anchorFor(
   byId: ReadonlyMap<string, Element>,
   target: string,
@@ -219,7 +192,6 @@ function anchorFor(
   return anchorOf(targetOutline(byId, target), point);
 }
 
-/** The outlined Element a Snap names, refusing an id the Scene cannot draw an outline for. */
 function targetOutline(byId: ReadonlyMap<string, Element>, target: string): OutlinedElement {
   const found = byId.get(target);
   if (found === undefined || !isOutlined(found)) {
@@ -273,7 +245,6 @@ export function anchoredEnds(
   });
 }
 
-/** Whether a target's outline is the one an Anchored end was last written against. */
 function sameOutline(outline: OutlinedElement, before: Element | undefined): boolean {
   return (
     before !== undefined &&
@@ -319,7 +290,6 @@ export function freedEnds(
   return { ...element, points: points as ArrowOrLineElement['points'] };
 }
 
-/** Both ends as the Renderer draws them, Snap resolved and stored whole-pixel. */
 function drawnEnds(
   element: ArrowOrLineElement,
   byId: ReadonlyMap<string, Element>,

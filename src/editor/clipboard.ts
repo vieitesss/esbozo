@@ -21,50 +21,23 @@ import type { SaveTarget } from './connection.js';
 import type { Landing } from './edits.js';
 import type { Hand } from './hand.js';
 
-/**
- * What the commands ask of the editor: the Scene in hand, the selected Elements
- * as shown, the Scene they speak for, and where pasted copies land.
- */
 export interface ClipboardHost {
-  /** The Scene in hand: its Scene, insert, and remove. */
   readonly hand: Hand;
-  /** The selected Elements, as the page shows them. */
   selected(): readonly SceneElement[];
-  /** What a paste needs of the page to land where a person can see it. */
   landing(): Landing;
-  /** The connection this answer speaks for: one that arrives for another lands nowhere. */
   token(): number;
-  /**
-   * The Scene in hand, as the destination it saves to: the same connection can
-   * open another from the file list, and an answer asked in the last one lands
-   * nowhere. Null is a page with no Scene open, which is the same page until one
-   * opens.
-   */
   target(): SaveTarget | null;
-  /** The status line's word for words that will not land. */
   status(detail: string): void;
 }
 
-/**
- * Whether an answer still speaks for the Scene the command was asked in: the
- * connection it was asked on is the one in hand, and the Scene open in it is
- * still the one that was open then. Opening another from the file list keeps the
- * connection and changes the Scene.
- */
 function current(host: ClipboardHost, connection: number, target: SaveTarget | null): boolean {
   return connection === host.token() && target === host.target();
 }
 
-/**
- * The async Clipboard API, when the page has one: a non-secure origin has none,
- * and the palette says to use the keys instead of offering a command that
- * cannot run. The cast keeps the check honest: the type says it is always there.
- */
 export function clipboardApi(): Clipboard | null {
   return (navigator as Navigator & { clipboard?: Clipboard }).clipboard ?? null;
 }
 
-/** The selected Elements as the text a clipboard event carries, or false when there is none. */
 export function copyTo(
   data: DataTransfer | null,
   scene: Scene,
@@ -77,7 +50,6 @@ export function copyTo(
   return true;
 }
 
-/** Copy for a named action: the same Scene text a copy event would carry. */
 export async function copySelection(host: ClipboardHost): Promise<void> {
   const clipboard = clipboardApi();
   if (clipboard === null) {
@@ -95,7 +67,6 @@ export async function copySelection(host: ClipboardHost): Promise<void> {
   }
 }
 
-/** Cut for a named action: the same text Copy writes, then the one delete step. */
 export async function cutSelection(host: ClipboardHost): Promise<void> {
   const clipboard = clipboardApi();
   if (clipboard === null) {
@@ -120,9 +91,6 @@ export async function cutSelection(host: ClipboardHost): Promise<void> {
     return;
   }
   if (!current(host, connection, target)) {
-    // Another instance of the element owns the page now, or another Scene does:
-    // the ids are not this Scene's, or not this Scene, so nothing is deleted and
-    // nothing is said about a Scene the person did not cut from.
     return;
   }
   if (serialiseScene(host.hand.scene) !== before) {
@@ -132,7 +100,6 @@ export async function cutSelection(host: ClipboardHost): Promise<void> {
   host.hand.remove(copied);
 }
 
-/** Paste for a named action: the clipboard, read on the spot, landing in the Scene that asked. */
 export async function pasteClipboard(host: ClipboardHost): Promise<void> {
   const clipboard = clipboardApi();
   if (clipboard === null) {

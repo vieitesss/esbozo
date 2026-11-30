@@ -18,7 +18,6 @@
 import { listedAsScene, MAX_LISTED_SCENE_BYTES, svgFileName } from '../paths.js';
 import { parseScene } from '../scene.js';
 
-/** The slice of the File System Access API this module uses. */
 interface FileHandleLike {
   readonly kind: 'file';
   readonly name: string;
@@ -39,11 +38,8 @@ interface DirectoryPickerWindow {
 
 export interface SceneFolder {
   readonly name: string;
-  /** True when this folder refuses writes, as `ez serve --read-only` does. */
   readonly readOnly: boolean;
-  /** Scene file names in the folder, sorted. */
   listScenes(): Promise<string[]>;
-  /** The Scene source, or null when the file does not exist yet. */
   read(name: string): Promise<string | null>;
   /** Write the Scene and the SVG beside it, in that order. */
   write(name: string, scene: string, svg: string): Promise<void>;
@@ -61,7 +57,6 @@ export function canPickFolder(): boolean {
   );
 }
 
-/** Ask for a folder. Null when the user cancels. */
 export async function pickFolder(): Promise<SceneFolder | null> {
   const picker = (window as unknown as DirectoryPickerWindow).showDirectoryPicker;
   if (picker === undefined) {
@@ -116,7 +111,6 @@ function folderFromHandle(handle: DirectoryHandleLike): SceneFolder {
   };
 }
 
-/** Whether a folder's file parses as a Scene, so its other JSON can be left out of the list. */
 async function readsAsScene(handle: DirectoryHandleLike, name: string): Promise<boolean> {
   let source: string;
   try {

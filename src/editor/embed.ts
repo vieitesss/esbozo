@@ -144,15 +144,9 @@ async function pageFont(element: HTMLElement): Promise<PageFont> {
     const url = named === null ? label : absolute('font', named);
     const response = await fetch(url);
     if (!response.ok) {
-      // The status line names the file the way the page wrote it, or the
-      // resolved default URL when the attribute was left out.
       return { ok: false, problem: `cannot load ${label}: ${response.status} ${response.statusText}` };
     }
     const bytes = new Uint8Array(await response.arrayBuffer());
-    // One set of bytes for both: the metrics every word is placed with and the
-    // face it is drawn in are the same file, and neither is fetched again. The
-    // face is loaded before it is offered, so the words are never drawn in a
-    // fallback while the file is still being read.
     const face = new FontFace(`esbozo-font-${++families}`, bytes);
     await face.load();
     // The bundle reads the tables Layout needs and nothing else, so it has the
@@ -164,7 +158,6 @@ async function pageFont(element: HTMLElement): Promise<PageFont> {
   }
 }
 
-/** The single Scene the element names, read and written through its URLs or mounted functions. */
 async function folderAt(element: HTMLElement): Promise<SceneFolder | null> {
   const named = attributeOf(element, 'scene');
   if (named !== null) {
@@ -213,15 +206,9 @@ function functionFolder(element: HTMLElement, options: MountOptions): SceneFolde
   };
 }
 
-/** How many faces this page has made: each one is a family of its own. */
 let families = 0;
 const faces = new WeakMap<Element, FontFace>();
 
-/**
- * Give the element the face its request made, and take the one it had away: one
- * family per request, so two elements on one page never draw with each other's
- * file, and the element's words name the font they were measured with.
- */
 function useFace(element: HTMLElement, face: FontFace): void {
   const previous = faces.get(element);
   if (previous !== undefined) {

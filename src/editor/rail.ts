@@ -1,12 +1,3 @@
-/**
- * The tool rail: the hand-drawn strip of tools floating over the paper.
- *
- * One static list, in rail order, from `actions.ts`, so a button, the key that
- * picks it and the palette's row for it can never disagree. Each button names
- * every key that picks it in its tooltip and wears its letter on the tile,
- * because the left hand is what picks a tool. The outline is drawn by Rough.js,
- * twice, so the strip reads as two pencil passes.
- */
 import { RoughGenerator } from 'roughjs/bin/generator.js';
 import { TOOLS } from './actions.js';
 import type { ToolId } from './actions.js';
@@ -16,7 +7,6 @@ import type { Box, Point } from './geometry.js';
 import { readRailPlace, writeRailPlace } from './rail-preference.js';
 import type { RailPlace, StoredPlace } from './rail-preference.js';
 
-/** One icon per tool. Typed by tool id, so a tool without an icon cannot be added. */
 const ICONS: Record<ToolId, string> = {
   select: '<path d="M5 3l6 17 2.6-7L21 10z" fill="currentColor" stroke="currentColor" stroke-width="1.1"/>',
   rectangle: '<rect x="4" y="6.5" width="16" height="11" rx="2"/>',
@@ -27,7 +17,6 @@ const ICONS: Record<ToolId, string> = {
   text: '<path d="M5 6V4h14v2M12 4v16M9 20h6"/>',
 };
 
-/** The rail's buttons, each icon drawn twice so it looks pencilled over. */
 export function railMarkup(): string {
   return TOOLS.map((tool) => {
     const icon = ICONS[tool.id];
@@ -42,10 +31,6 @@ export function railMarkup(): string {
   }).join('');
 }
 
-/**
- * The pencil outline of the rail, sized to whatever the rail measured. Returned
- * as SVG source because the rail is plain markup plus this one drawn strip.
- */
 function railArt(width: number, height: number): string {
   if (width <= 0 || height <= 0) {
     return '';
@@ -92,20 +77,14 @@ function roundRectPath(x: number, y: number, width: number, height: number, radi
  */
 const RAIL_OUTLINE = 7;
 
-/** A press on the rail that may still become a live drag of it. */
 interface RailDrag {
   readonly pointer: number;
   readonly from: Point;
   at: Point;
-  /** Whether the pointer has left the click's slop: past it, the press is a drag. */
   moved: boolean;
-  /** Grab fraction along the strip's length (0..1), preserved when turning. */
   readonly along: number;
-  /** Grab fraction across the strip's thickness (0..1). */
   readonly across: number;
-  /** Current orientation during the drag, fed to `railOrientation` for the hold band. */
   orientation: RailOrientation;
-  /** The resting place before the drag started, restored if the drag is called off. */
   readonly before: StoredPlace | null;
 }
 
@@ -152,23 +131,19 @@ export class Rail {
     this.#host.onOrientation?.(this.#orientation);
   }
 
-  /** Drop any active drag; the rail's screen position stays put. */
   forget(): void {
     this.#endDrag();
   }
 
-  /** Place the rail at its stored screen position (resolving an initial edge once). */
   place(): void {
     this.#place();
   }
 
-  /** The editor window resized: keep fractions and orientation, then clamp again. */
   resize(): void {
     this.#drawArt();
     this.#reposition();
   }
 
-  /** Either the strip or a status corner changed size. */
   boxResize(): void {
     const measured = this.#drawn;
     this.#drawArt();
@@ -183,12 +158,10 @@ export class Rail {
     this.#reposition();
   }
 
-  /** Draw the strip's pencil outline once the host has a box for it. */
   drawArt(): void {
     this.#drawArt();
   }
 
-  /** Put the rail at the middle of one of the editor's four edges (from the command palette). */
   placeAtEdge(side: RailSide): void {
     const editor = this.#host.size();
     const outlines = this.#host.outlines();
@@ -198,7 +171,6 @@ export class Rail {
     this.#save(placed, editor);
   }
 
-  /** Escape or interrupt during a rail drag calls it off and keeps the Scene's tool and selection. */
   escape(): boolean {
     if (this.#drag === null) {
       return false;
@@ -207,22 +179,18 @@ export class Rail {
     return true;
   }
 
-  /** End any active drag without owing a click (e.g. element disconnected). */
   endDrag(): void {
     this.#endDrag();
   }
 
-  /** Whether a rail drag currently holds the pointer. */
   holding(): boolean {
     return this.#drag !== null;
   }
 
-  /** The orientation the rail currently rests in. */
   orientation(): RailOrientation {
     return this.#orientation;
   }
 
-  /** A pointer press on the rail. */
   press(pointer: number, at: Point, button = 0, isPrimary = true): void {
     if (this.#clickOwed === pointer) {
       this.#clickOwed = null;
@@ -266,7 +234,6 @@ export class Rail {
     this.#host.onDragListeners?.(true);
   }
 
-  /** A pointer move while a press on the rail is active. */
   move(pointer: number, at: Point): void {
     const drag = this.#drag;
     if (drag === null || pointer !== drag.pointer) {
@@ -283,7 +250,6 @@ export class Rail {
     this.#dragTo(drag, at);
   }
 
-  /** A pointer release while a press on the rail is active. */
   release(pointer: number, at: Point): void {
     const drag = this.#drag;
     if (drag === null || pointer !== drag.pointer) {
@@ -301,7 +267,6 @@ export class Rail {
     this.#save(placed, this.#host.size());
   }
 
-  /** A pointer cancel while a press on the rail is active. */
   cancel(pointer: number): void {
     if (this.#drag?.pointer === pointer) {
       this.#callOffDrag();
@@ -309,7 +274,6 @@ export class Rail {
     }
   }
 
-  /** A click on a rail tool button. */
   click(tool: ToolId | undefined, pointer: number | null, detail: number): void {
     if (this.#dragged) {
       this.#dragged = false;
@@ -455,7 +419,6 @@ export class Rail {
   }
 }
 
-/** Browser DOM host for `mountRail`. */
 export interface RailDomHost {
   readonly rail: HTMLElement;
   readonly railArt: SVGSVGElement;
@@ -467,7 +430,6 @@ export interface RailDomHost {
   readonly refusePointer: (pointerId: number) => void;
 }
 
-/** The browser-mounted Rail interface `editor.ts` holds. */
 export interface MountedRail {
   listen(): void;
   unlisten(): void;
@@ -481,7 +443,6 @@ export interface MountedRail {
   markTool(tool: ToolId): void;
 }
 
-/** Mount a `Rail` onto the editor's DOM elements, pointer listeners, and `ResizeObserver`. */
 export function mountRail(dom: RailDomHost): MountedRail {
   dom.rail.inert = true;
   let captured: number | null = null;
@@ -624,23 +585,14 @@ export function mountRail(dom: RailDomHost): MountedRail {
 /** The four editor edges the palette can place the rail on (and legacy saved words). */
 export type RailSide = 'top' | 'bottom' | 'left' | 'right';
 
-/** The orientation the floating rail rests in: horizontal or vertical. */
 export type RailOrientation = 'lying' | 'standing';
 
-/**
- * The pencil outline the rail wears, as the rail box cannot measure it: the
- * strip is wider and taller than the box it turns about.
- */
 interface RailOutline {
-  /** How wide the outline is, in screen pixels. */
   readonly width: number;
-  /** How tall the outline is, in screen pixels. */
   readonly height: number;
-  /** How far the outline hangs outside the rail's box on every side. */
   readonly overhang: number;
 }
 
-/** The lying and standing pencil outlines of the rail. */
 export interface RailOutlines {
   readonly lying: RailOutline;
   readonly standing: RailOutline;
@@ -652,19 +604,14 @@ export interface PlacedRail {
   readonly x: number;
   /** The strip's own box top edge (excluding overhang), in screen pixels. */
   readonly y: number;
-  /** The strip's centre, in screen pixels. */
   readonly centre: Point;
-  /** The orientation the strip rests in after fit fallback. */
   readonly orientation: RailOrientation;
 }
 
-/** How far inside the editor's edges the rail stops. */
 const RAIL_INSET = 16;
 
-/** Perpendicular distance from a diagonal within which the current orientation holds. */
 const RAIL_HOLD_BAND = 16;
 
-/** How much of the chrome's boxes a strip box covers, in square pixels. */
 function covered(worn: Box, chrome: readonly Box[]): number {
   let area = 0;
   for (const corner of chrome) {
@@ -704,7 +651,6 @@ export function railOrientation(
   return editor.width * Math.abs(dy) >= editor.height * Math.abs(dx) ? 'lying' : 'standing';
 }
 
-/** Whether an outline fits inside the editor with `RAIL_INSET` on every side. */
 function outlineFits(outline: RailOutline, editor: { width: number; height: number }): boolean {
   return (
     outline.width + RAIL_INSET * 2 <= editor.width &&
@@ -712,7 +658,6 @@ function outlineFits(outline: RailOutline, editor: { width: number; height: numb
   );
 }
 
-/** Clamp a coordinate to `[min, max]`, or centre it when `max < min`. */
 function clampCoord(value: number, min: number, max: number, centred: number): number {
   if (max < min) {
     return centred;
@@ -798,15 +743,10 @@ export function placeRail(
   };
 }
 
-/** Top and bottom edges lie; left and right edges stand. */
 function orientationOfEdge(side: RailSide): RailOrientation {
   return side === 'top' || side === 'bottom' ? 'lying' : 'standing';
 }
 
-/**
- * The centre and orientation that put the rail at the middle of an editor edge,
- * `RAIL_INSET` in (top and bottom lie, left and right stand).
- */
 export function railEdgeMiddle(
   side: RailSide,
   outlines: RailOutlines,

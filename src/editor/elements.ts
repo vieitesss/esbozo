@@ -5,32 +5,22 @@ import { boxBetween } from './geometry.js';
 import { freedEnds, isShaft } from './snap.js';
 import type { DrawableType, ToolId } from './actions.js';
 
-/** The box a plain click draws with a box tool, in Scene units. */
 const DEFAULT_BOX = { width: 160, height: 100 };
 
-/** A drag shorter than this, in Scene units, is a plain click. */
 const CLICK_SLOP = 4;
 
-/** The tool ids that draw an Element. */
 export type ElementTool = Exclude<ToolId, 'select'>;
 
-/** The tools that draw a box: everything but a Text, an arrow and a line. */
 type BoxTool = Exclude<ElementTool, 'text' | 'arrow' | 'line'>;
 
 function drawsBox(tool: ElementTool): tool is BoxTool {
   return tool !== 'text' && tool !== 'arrow' && tool !== 'line';
 }
 
-/** A free end: a point no Element is attached to. */
 function free(point: Point): Point {
   return { x: point.x, y: point.y };
 }
 
-/**
- * A copy of the Scene's style, so a drawn Element never shares the defaults
- * object. A Scene may write no alignment; the Element still carries the one its
- * words would take, so it is a complete Element the moment it is made.
- */
 function styleFrom(defaults: SceneStyle, type: Element['type']): ElementStyle {
   return {
     roughness: defaults.roughness,
@@ -43,10 +33,6 @@ function styleFrom(defaults: SceneStyle, type: Element['type']): ElementStyle {
   };
 }
 
-/**
- * What a drag draws: a box from the gesture's two corners, or a stroke between
- * its two ends, carrying the Scene's defaults.
- */
 export function drawn(
   tool: Exclude<ElementTool, 'text'>,
   from: Point,
@@ -74,11 +60,6 @@ export function drawn(
   };
 }
 
-/**
- * What a plain click draws: a box of the usual size, its top-left corner on the
- * click. A click with an arrow, a line or a Text tool draws nothing, because
- * there is no stroke to give a length.
- */
 export function drawnAtClick(
   tool: ElementTool,
   at: Point,
@@ -91,12 +72,10 @@ export function drawnAtClick(
   return drawn(tool, at, { x: at.x + DEFAULT_BOX.width, y: at.y + DEFAULT_BOX.height }, id, defaults);
 }
 
-/** Whether a drag of this length is a plain click rather than a gesture. */
 export function isClick(from: Point, to: Point): boolean {
   return Math.abs(to.x - from.x) < CLICK_SLOP && Math.abs(to.y - from.y) < CLICK_SLOP;
 }
 
-/** The Text a typed-in place becomes. */
 export function newText(
   at: Point,
   content: string,
@@ -128,21 +107,10 @@ export function freshId(type: DrawableType, taken: ReadonlySet<string>): string 
   }
 }
 
-/** The ids a Scene already uses: what a new id must avoid. */
 export function idsOf(elements: readonly Element[]): Set<string> {
   return new Set(elements.map((element) => element.id));
 }
 
-/**
- * Copies of Elements for a paste or a duplicate: fresh ids, every Element moved
- * by the offset, and each Snap kept only where its target is copied too. A Snap
- * to an Element the copies do not carry is dropped, so a paste into another
- * Scene is a free-standing fragment rather than a broken one.
- *
- * `taken` is what the destination already uses. The ids the copies arrive with
- * are avoided as well, so a pasted Element never keeps a name its source used:
- * the same fragment pasted twice is two different sets of Element ids.
- */
 export function copies(
   elements: readonly Element[],
   taken: ReadonlySet<string>,
@@ -177,12 +145,6 @@ export function copies(
   });
 }
 
-/**
- * One point of a copy: moved by the offset, its Snap kept only where its target
- * is copied too, and its Anchor only where that Snap is kept. An Anchor says
- * where on its target's box the end sits, so a copy that carries no Snap has no
- * box to name and drops both keys, like a fragment freed of an absent target.
- */
 function movedPoint(point: Point, renamed: ReadonlyMap<string, string>, offset: Point): Point {
   const target = snapTargetId(point);
   const snap = target === null ? undefined : renamed.get(target);
@@ -207,12 +169,6 @@ export function fragmentOf(scene: Scene, elements: readonly Element[]): string {
   return serialiseFragment(scene, freedOutside(scene, elements));
 }
 
-/**
- * These Elements with every end Snapped outside them freed where it draws now,
- * the way letting one go does. The whole Scene resolves the targets a copy
- * leaves behind, and the Elements being copied win over it, so an end read from
- * a drag in flight is freed where the page is drawing it.
- */
 function freedOutside(scene: Scene, elements: readonly Element[]): Element[] {
   const carried = new Set(elements.map((element) => element.id));
   const byId = elementsById(scene.elements);
@@ -234,13 +190,6 @@ export function selectedFrom(elements: readonly Element[], ids: readonly string[
   return elements.filter((element) => chosen.has(element.id));
 }
 
-/**
- * The Element list with each Element the ids name replaced by what `changed`
- * makes of it, the rest left exactly as they are. Every edit to the selection or
- * to one bend point that rewrites one Element in place — a style pick, a nudge,
- * a Snap end let go, a bend point switched or removed — goes through this, so the
- * find-by-id-and-replace shape is written once rather than once per edit.
- */
 export function replaced(
   elements: readonly Element[],
   ids: ReadonlySet<string>,
