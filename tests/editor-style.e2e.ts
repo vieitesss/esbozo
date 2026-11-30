@@ -205,6 +205,29 @@ test('the menu offers only the controls the selection can use', async ({ app, br
   });
 });
 
+test('the Size row shows each size’s own letter, in boxes that share one line', async ({ app, browser, screen }) => {
+  const ui = { app, browser, screen };
+  await ui.browser.setViewport({ width: 1280, height: 800 });
+  await openEditor(ui, { A: { 'scene.json': MIXED_SOURCE } }, 'scene.json');
+  await clickScene(ui, { x: 277, y: 110 }, [], MIXED);
+  await expect(control(ui, 'Size: L')).toBeVisible();
+  await settle(ui);
+
+  // The bottom left of the note, on a Text's note at 1280×800: the row's four
+  // boxes, named by where the sweep of them starts and ends. An unpressed box
+  // holds one letter in the page's quiet grey, and its bed — `--line` over paper
+  // — is far paler than the ink this threshold counts, so what the box counts is
+  // its letter and nothing of the box it sits in.
+  const FIRST: Rect = { x: 1062, y: 414, width: 38, height: 17 };
+  const SECOND: Rect = { x: 1110, y: 414, width: 38, height: 17 };
+  const ROW: Rect = { x: 1058, y: 408, width: 193, height: 28 };
+  const page = await shot(ui);
+  expect(page.darkCount(FIRST, 0.7), 'the first box shows its S').toBeGreaterThan(0);
+  expect(page.darkCount(SECOND, 0.7), 'and the next shows its M').toBeGreaterThan(0);
+  // The four boxes stand on one line: the row's ink is no taller than a box.
+  expect(page.darkBounds(ROW, 0.6)!.height, 'four boxes on one line').toBeLessThan(30);
+});
+
 test('Align is offered for words and boxes, a shaft’s Label among them', async ({ app, browser, screen }) => {
   const ui = { app, browser, screen };
   await openEditor(ui, { A: { 'scene.json': MIXED_SOURCE } }, 'scene.json');
