@@ -698,23 +698,22 @@ esbozo-editor .style-note .seg.greys button {
 
 esbozo-editor .style-note .seg.greys button[aria-pressed="true"] { outline: 1.5px solid var(--ink); outline-offset: 1px; }
 
-/* The Size row is one track: a shared bed, and the pressed segment filled in. */
-esbozo-editor .style-note .seg.track {
-  gap: 0;
-  padding: 2px;
-  border-radius: 7px;
-  background: var(--line);
-}
-
-esbozo-editor .style-note .seg.track button {
+/* The Size row is four boxes of their own: each one a bed of its own, with the
+   value's letter in the hand font, and the pressed one filled in like any other
+   row's pick. The gaps between them stay, so the row reads as four picks. */
+esbozo-editor .style-note .seg.boxed button {
   flex: 1;
-  min-height: 15px;
-  text-align: center;
+  min-height: 17px;
+  padding: 2px 0;
   border-radius: 5px;
+  background: var(--line);
+  text-align: center;
+  font-family: var(--font-hand);
+  font-size: 12px;
 }
 
-esbozo-editor .style-note .seg.track button:hover { background: var(--line-strong); color: var(--ink); }
-esbozo-editor .style-note .seg.track button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+esbozo-editor .style-note .seg.boxed button:hover { background: var(--line-strong); color: var(--ink); }
+esbozo-editor .style-note .seg.boxed button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
 
 esbozo-editor .style-note .mix { font-family: var(--font-hand); font-size: 10.5px; color: var(--muted); }
 

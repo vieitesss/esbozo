@@ -12,8 +12,9 @@
  *
  * A button's face is drawn: the value's icon from `note-icons.ts`, with the
  * words kept as its name and its tooltip, so the note holds one line per row
- * and a person still reads what a pick does. Grey's swatches, the Size track
- * and the Snap switch keep their own looks: a colour, a bare segment, a word.
+ * and a person still reads what a pick does. Grey's swatches, the Size row's
+ * lettered boxes and the Snap switch keep their own looks: a colour, a box with
+ * the value's word in it, a word.
  *
  * The note is shorter than the prototype's: each row puts its name above its
  * buttons, and the rows are grouped into the Element's look, its words, Snap,
@@ -174,7 +175,7 @@ function controlRow(control: StyleControl, elements: readonly Element[]): string
     .map((choice) => choiceButton(control, choice.value, choice.label, choice.value === shared))
     .join('');
   const mixed = shared === null ? '<span class="mix">mixed</span>' : '';
-  const kind = `seg${control.swatches === true ? ' greys' : ''}${control.track === true ? ' track' : ''}`;
+  const kind = `seg${control.swatches === true ? ' greys' : ''}${control.boxed === true ? ' boxed' : ''}`;
   return (
     `<div class="row"><span class="row-label">${control.label}</span>` +
     `<div class="${kind}" role="group" aria-label="${control.label}">${buttons}${mixed}</div></div>`
@@ -187,9 +188,8 @@ function buttonName(label: string, choice: string): string {
 }
 
 /**
- * One button: the value's icon where it has one. Grey keeps its swatch and the
- * Size track keeps a bare segment, because its four steps are a ladder a person
- * reads from the filled one rather than from letters.
+ * One button: the value's icon where it has one, and its word where it has none,
+ * so a row of letters needs no art of its own. Grey keeps its swatch.
  */
 function choiceButton(
   control: StyleControl,
@@ -206,7 +206,7 @@ function choiceButton(
     return `<button type="button"${state} title="${label}" style="background: ${colour}"></button>`;
   }
   const art = styleIcon(control.key, value);
-  const face = art ?? (control.track === true ? '' : label);
+  const face = art ?? label;
   return `<button type="button"${state} title="${name}">${face}</button>`;
 }
 

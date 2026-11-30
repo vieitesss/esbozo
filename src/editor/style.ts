@@ -65,10 +65,10 @@ export interface StyleControl {
   /** Draws colour swatches instead of words. */
   readonly swatches?: boolean;
   /**
-   * Draws the buttons as one track: a shared background, with the pressed
-   * segment filled in, for a field whose values are a ladder from small to big.
+   * Draws each button as a box of its own, for a row whose values a person reads
+   * at a glance as a ladder from small to big.
    */
-  readonly track?: boolean;
+  readonly boxed?: boolean;
   /** Whether an Element can take this control at all. */
   readonly usable: (element: Element) => boolean;
   /**
@@ -241,7 +241,7 @@ const CONTROLS: readonly StyleControl[] = [
     key: 'fontSize',
     label: 'Size',
     choices: choicesOf(FONT_SIZES),
-    track: true,
+    boxed: true,
     usable: () => true,
     read: (element) => element.fontSize,
     write: (element, value) => ({

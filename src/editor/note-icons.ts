@@ -4,9 +4,9 @@
  *
  * The table is keyed by the values the Scene holds, not by the words a button
  * says, so a value the schema offers with no art here is a type error. The
- * controls that show words or colours instead (Grey's swatches, the Size track
- * and the Snap switch) are simply not keys of the table, so a lookup for them
- * answers null and the note keeps what it had.
+ * controls that show words or colours instead (Grey's swatches, the Size row's
+ * letters and the Snap switch) are simply not keys of the table, so a lookup for
+ * them answers null and the note keeps what it had.
  *
  * Every icon is drawn twice, the second pass as a `.ghost`, because the strip
  * this note lives beside draws its tools as two pencil passes. The stroke is
@@ -120,7 +120,7 @@ function drawn(art: string): string {
 
 /**
  * The icon for one value of one style control, or null where the control shows
- * something else: Grey's swatches, the Size track and the Snap switch.
+ * something else: Grey's swatches, the Size row's letters and the Snap switch.
  */
 export function styleIcon(key: string, value: string): string | null {
   if (!Object.hasOwn(ART, key)) {
