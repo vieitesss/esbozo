@@ -8,6 +8,7 @@
  * A storage that throws or holds unknown text starts at the top edge's middle.
  */
 import type { RailOrientation, RailSide } from './rail.js';
+import { pageStorage } from './page-storage.js';
 
 const KEY = 'esbozo.rail';
 const SIDES: readonly RailSide[] = ['top', 'bottom', 'left', 'right'];
@@ -17,18 +18,6 @@ export type RailPlace =
   | { readonly kind: 'edge'; readonly side: RailSide };
 
 export type StoredPlace = Omit<Extract<RailPlace, { readonly kind: 'at' }>, 'kind'>;
-
-/**
- * The page's own storage, or null when the browser will not even hand it over: a
- * blocked origin throws as the property is read, before any call on it.
- */
-function pageStorage(): Storage | null {
-  try {
-    return globalThis.localStorage;
-  } catch {
-    return null;
-  }
-}
 
 export function readRailPlace(from: Storage | null = pageStorage()): RailPlace {
   try {

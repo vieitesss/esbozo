@@ -92,13 +92,13 @@ Load Snap and routing fixtures and their fitted views for attached arrows and li
 Load Arrange and Spread fixtures and their fitted views for alignment, layer order, and distribution:
 `PINNED_SCENE`, `PINNED`, `UNEVEN_SCENE`, `UNEVEN`, `LACED_SCENE`, `LACED`, `THREE_SCENE`, `THREE`, `SPREAD_SCENE`, `SPREAD`, `ARRANGE_SCENE`, `ARRANGE`, `TETHER_SCENE`, `TETHER`.
 
-Load docked Style menu clearance fixtures and their fitted views at standard and narrow viewports:
-`EDGE_SCENE`, `EDGE`, `EDGE_1366`, `PRESS_SCENE`, `PRESS`, `WIDE_SCENE`, `WIDE_1366`, `LONG_SCENE`, `LONG_1366`, `SHIFTED_SCENE`, `SHIFTED`, `SHAFT_SCENE`, `SHAFT`.
+Load Style note clearance fixtures and their fitted views at standard and narrow viewports:
+`EDGE_SCENE`, `EDGE`, `EDGE_1366`, `PRESS_SCENE`, `PRESS`, `WIDE_SCENE`, `WIDE_1366`, `LONG_SCENE`, `LONG_1366`, `SHIFTED_SCENE`, `SHIFTED`, `SHAFT_SCENE`, `SHAFT`, and the room the note takes at each viewport, `NOTE`, `NOTE_1366`.
 
 Load large-page and dense-word fixtures for PNG and CLI export limits:
 `TEXT_SCENE`, `BIG_SCENE`, `XL_WORDS_SCENE`, `WIDE_WALL_SCENE`.
 
-Other shared test modules hold the rest: `tests/pixels.ts` decodes screenshots and measures pixel ink, `tests/cdp.ts` sends real browser IME and CPU-throttling commands, `tests/labels-shared.ts` holds serialized Scenes and ink thresholds for the Label suites, and `tests/editor-shared.ts` holds serialized Scenes, paper regions, and Style menu or command-palette controls for the editor suites.
+Other shared test modules hold the rest: `tests/pixels.ts` decodes screenshots and measures pixel ink, `tests/cdp.ts` sends real browser IME and CPU-throttling commands, `tests/labels-shared.ts` holds serialized Scenes and ink thresholds for the Label suites, and `tests/editor-shared.ts` holds serialized Scenes, paper regions, and Style note or command-palette controls for the editor suites.
 
 ## Real browser input: `tests/cdp.ts`
 

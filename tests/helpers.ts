@@ -753,8 +753,9 @@ export const THREE_SCENE = {
 export const THREE: View = { zoom: 1, panX: 390, panY: 260 };
 
 /**
- * A box near the middle and one against the right edge: selecting the right-hand
- * one would put it under the docked Style menu unless the view pans clear of it.
+ * A box near the left and one reaching under where the note rests, at both the
+ * windows a test opens: selecting the right-hand one would put it under the note
+ * unless the view pans clear of it.
  */
 export const EDGE_SCENE = {
   version: 1,
@@ -762,21 +763,20 @@ export const EDGE_SCENE = {
   defaults: { roughness: 1 },
   elements: [
     { id: 'near', type: 'rectangle', x: 40, y: 40, width: 80, height: 60 },
-    { id: 'far', type: 'rectangle', x: 700, y: 40, width: 120, height: 80 },
+    { id: 'far', type: 'rectangle', x: 940, y: 40, width: 120, height: 80 },
   ],
 };
 
 /** The view `EDGE_SCENE` lands in at 1280×800, worked out the same way as `VIEW`. */
-export const EDGE: View = { zoom: 1, panX: 210, panY: 320 };
+export const EDGE: View = { zoom: 1, panX: 90, panY: 320 };
 
 /** The view `EDGE_SCENE` lands in at 1366×768, for the window the note must fit. */
-export const EDGE_1366: View = { zoom: 1, panX: 253, panY: 304 };
+export const EDGE_1366: View = { zoom: 1, panX: 133, panY: 304 };
 
 /**
- * A box whose right end reaches under a Style row once the note docks, and a
- * second box for the same click to aim at: the axis for a double-click whose
- * second press lands on a Style button rather than on the note's paper. The box
- * is `muted` and the press is over `Tone: ink`, so an applied Style is visible.
+ * A box whose right end reaches under a Style row once the note is open, and a
+ * second box the same click must leave alone. The box is `muted` and the press
+ * lands on `Grey: grey 0`, so a Style the press applied would show.
  */
 export const PRESS_SCENE = {
   version: 1,
@@ -875,8 +875,8 @@ export const TETHER_SCENE = {
 export const TETHER: View = { zoom: 1, panX: 400, panY: 330 };
 
 /**
- * One bar wider than the room left of the docked note at 1366×768: no pan can
- * clear the note, so the view zooms out just far enough to show it beside.
+ * One bar wider than the room left of the note at 1366×768: no sideways pan can
+ * clear the note, so the view pans the bar above or below it instead.
  */
 export const WIDE_SCENE = {
   version: 1,
@@ -891,9 +891,22 @@ export const WIDE_SCENE = {
 export const WIDE_1366: View = { zoom: 1, panX: 83, panY: 299 };
 
 /**
- * One rectangle 15,000 units wide: too wide for the room the docked note leaves
- * at any zoom a person may reach by hand, so fitting it beside the note has to
- * go below the manual floor.
+ * The room the Style note takes at 1280×800, as the page paints it: held against
+ * the right edge by the page's own 16px margin, 220 wide, and as tall as its
+ * rows need. It hangs a fraction of a degree off true, so the box its ink reaches
+ * is a shade wider than its paper — a test that keeps the selection clear of the
+ * note measures that box, never the note's markup.
+ */
+export const NOTE = { x: 1042, y: 194, width: 224, height: 412 };
+
+/** The same note at 1366×768: the same paper against the same margin, the shorter window. */
+export const NOTE_1366 = { x: 1128, y: 178, width: 224, height: 412 };
+
+/**
+ * One rectangle 15,000 units wide and 9,000 tall: too big for any pan to clear
+ * the note of, and wider than the room left of the note fits at any zoom a
+ * person may reach by hand, so fitting it beside the note has to go below the
+ * manual floor.
  */
 export const LONG_SCENE = {
   version: 1,
@@ -906,19 +919,21 @@ export const LONG_SCENE = {
       x: 40,
       y: 40,
       width: 15000,
-      height: 400,
+      height: 9000,
       fill: { kind: 'solid', grey: 6 },
     },
   ],
 };
 
 /** The view `LONG_SCENE` lands in at 1366×768: the page fitted at the manual floor. */
-export const LONG_1366: View = { zoom: 0.1, panX: -71, panY: 360 };
+export const LONG_1366: View = { zoom: 0.1, panX: -71, panY: -70 };
 
 /**
- * Three boxes on one row, the two outer ones under where the note docks. The
- * first click lands on `far`, its selection docks the note and the view pans
- * clear, which puts `other` where the pointer is for the second click.
+ * Three boxes on one row, the two on the right reaching under where the note
+ * rests. The click lands on `far`, clear of the note but inside the box whose
+ * right end is not: the note opens over that box, the view pans clear of it, and
+ * the pan puts `other` where the pointer is for the second click. `other` is
+ * filled flat, so the page itself says which box the pan left under the pointer.
  */
 export const SHIFTED_SCENE = {
   version: 1,
@@ -926,16 +941,24 @@ export const SHIFTED_SCENE = {
   defaults: { roughness: 1 },
   elements: [
     { id: 'near', type: 'rectangle', x: 40, y: 40, width: 80, height: 60 },
-    { id: 'far', type: 'rectangle', x: 700, y: 40, width: 120, height: 80 },
-    { id: 'other', type: 'rectangle', x: 820, y: 40, width: 90, height: 80 },
+    { id: 'far', type: 'rectangle', x: 820, y: 40, width: 120, height: 80 },
+    {
+      id: 'other',
+      type: 'rectangle',
+      x: 880,
+      y: 40,
+      width: 90,
+      height: 80,
+      fill: { kind: 'solid', grey: 6 },
+    },
   ],
 };
 
 /** The view `SHIFTED_SCENE` lands in, worked out the same way as `VIEW`. */
-export const SHIFTED: View = { zoom: 1, panX: 165, panY: 320 };
+export const SHIFTED: View = { zoom: 1, panX: 135, panY: 320 };
 
 /**
- * An unlabelled vertical arrow that the note docks over. Its selection box has
+ * An unlabelled vertical arrow that the note rests over. Its selection box has
  * no width at all, so the clearance needs a footprint to see it. The `guide` box
  * is there only to push the page right, so the shaft lands under the note.
  */

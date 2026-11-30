@@ -16,6 +16,7 @@ before(async () => {
 interface FakeState {
   noteOpen?: boolean;
   railDragging?: boolean;
+  noteDragging?: boolean;
   gestureConsumesEscape?: boolean;
 }
 
@@ -44,6 +45,17 @@ function fakeHolders(state: FakeState = {}): { holders: ExitHolders; calls: stri
       },
       endDrag: () => calls.push('rail.endDrag'),
       forget: () => calls.push('rail.forget'),
+    },
+    noteDrag: {
+      callOff: () => {
+        if (!state.noteDragging) {
+          calls.push('noteDrag.callOff(idle)');
+          return false;
+        }
+        calls.push('noteDrag.callOff');
+        return true;
+      },
+      endDrag: () => calls.push('noteDrag.endDrag'),
     },
     typing: {
       discard: () => calls.push('typing.discard'),
@@ -79,7 +91,7 @@ function fakeHolders(state: FakeState = {}): { holders: ExitHolders; calls: stri
 }
 
 describe('Exits', () => {
-  it('forget drops gesture, discards typing, ends space pan, forgets rail, lets go bend, clears all notes, disarms tool', () => {
+  it('forget drops gesture, discards typing, ends space pan, forgets rail, ends the note drag, lets go bend, clears all notes, disarms tool', () => {
     const { holders, calls } = fakeHolders();
     const exits = new M.Exits(holders);
     assert.equal(exits.run('forget'), false);
@@ -88,6 +100,7 @@ describe('Exits', () => {
       'gesture.drop',
       'spacePan.end',
       'rail.forget',
+      'noteDrag.endDrag',
       'bend.letGo',
       'notes.clearAll',
       'tool.disarm',
@@ -108,7 +121,7 @@ describe('Exits', () => {
     ]);
   });
 
-  it('disconnect discards typing, releases gesture, ends space pan, ends rail drag, lets go bend, clears point note, disarms tool', () => {
+  it('disconnect discards typing, releases gesture, ends space pan, ends rail drag and the note drag, lets go bend, clears point note, disarms tool', () => {
     const { holders, calls } = fakeHolders();
     const exits = new M.Exits(holders);
     assert.equal(exits.run('disconnect'), false);
@@ -117,6 +130,7 @@ describe('Exits', () => {
       'gesture.release',
       'spacePan.end',
       'rail.endDrag',
+      'noteDrag.endDrag',
       'bend.letGo',
       'notes.clearPoint',
       'tool.disarm',
@@ -136,11 +150,11 @@ describe('Exits', () => {
     ]);
   });
 
-  it('interrupt releases gesture, ends space pan, calls off rail drag, and keeps typing, bend, notes, selection, and tool', () => {
-    const { holders, calls } = fakeHolders({ railDragging: true });
+  it('interrupt releases gesture, ends space pan, calls off the rail drag and the note drag, and keeps typing, bend, notes, selection, and tool', () => {
+    const { holders, calls } = fakeHolders({ railDragging: true, noteDragging: true });
     const exits = new M.Exits(holders);
     assert.equal(exits.run('interrupt'), false);
-    assert.deepEqual(calls, ['gesture.release', 'spacePan.end', 'rail.callOff']);
+    assert.deepEqual(calls, ['gesture.release', 'spacePan.end', 'rail.callOff', 'noteDrag.callOff']);
   });
 
   it('focusOut ends only space pan', () => {
@@ -178,17 +192,36 @@ describe('Exits', () => {
     assert.deepEqual(calls, ['rail.callOff']);
   });
 
+  it('escape calls off a note drag before touching gestures, selection, or tool', () => {
+    const { holders, calls } = fakeHolders({
+      noteDragging: true,
+      gestureConsumesEscape: true,
+    });
+    const exits = new M.Exits(holders);
+    assert.equal(exits.run('escape'), true);
+    assert.deepEqual(calls, ['rail.callOff(idle)', 'noteDrag.callOff']);
+  });
+
   it('escape finishes placing or cancels edits before clearing selection or disarming tool', () => {
     const { holders, calls } = fakeHolders({ gestureConsumesEscape: true });
     const exits = new M.Exits(holders);
     assert.equal(exits.run('escape'), true);
-    assert.deepEqual(calls, ['rail.callOff(idle)', 'gesture.finishOrCancelEdits']);
+    assert.deepEqual(calls, [
+      'rail.callOff(idle)',
+      'noteDrag.callOff(idle)',
+      'gesture.finishOrCancelEdits',
+    ]);
   });
 
   it('escape clears selection and disarms tool when no held thing consumes it', () => {
     const { holders, calls } = fakeHolders();
     const exits = new M.Exits(holders);
     assert.equal(exits.run('escape'), false);
-    assert.deepEqual(calls, ['rail.callOff(idle)', 'selection.clear', 'tool.disarm']);
+    assert.deepEqual(calls, [
+      'rail.callOff(idle)',
+      'noteDrag.callOff(idle)',
+      'selection.clear',
+      'tool.disarm',
+    ]);
   });
 });

@@ -572,51 +572,103 @@ esbozo-editor .note .new button {
 esbozo-editor .note .new button:hover { border-color: var(--line-strong); background: var(--line); }
 
 esbozo-editor .style-note {
+  --note-left: 0px;
+  --note-top: 0px;
   position: absolute;
-  z-index: 30;
-  right: 16px;
-  top: 50%;
-  transform: translateY(-50%) rotate(-0.45deg);
-  width: 312px;
-  max-height: calc(100vh - 44px);
-  padding: 13px 14px;
+  z-index: 15;
+  left: var(--note-left);
+  top: var(--note-top);
+  transform: rotate(-0.45deg);
+  display: flex;
+  flex-direction: column;
+  width: 220px;
+  /* Capped by the editor's own box, not the window's: an embedded editor is
+     shorter than the page it sits on, and the note may not run past its edge. */
+  max-height: calc(100% - 44px);
+  padding: 12px 13px;
   background: color-mix(in srgb, var(--paper) 96%, var(--ink));
   border: 1px solid var(--line-strong);
   border-radius: 4px;
   box-shadow: 0 1px 0 var(--line), 0 14px 26px -16px var(--shadow), 2px 3px 0 -1px var(--line);
   font-size: 11.5px;
+  /* The note is carried by its paper: a drag of it is never a read of its
+     words, and a touch that starts on it moves the note rather than the page. */
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
 }
 
-@media (max-height: 500px) {
-  esbozo-editor .style-note { overflow-y: auto; }
-  esbozo-editor .style-note::before { display: none; }
+/* The note's own tape is a pseudo-element, which takes no press of its own:
+   this is the tape's press, a shade wider than the tape so a hand finds it. */
+esbozo-editor .style-note .grip {
+  position: absolute;
+  left: 50%;
+  top: -10px;
+  width: 70px;
+  height: 19px;
+  transform: translateX(-50%) rotate(1.6deg);
 }
+
+esbozo-editor .style-note[data-held],
+esbozo-editor .style-note[data-held] .grip { cursor: grabbing; }
 
 esbozo-editor .style-note .head {
   display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 8px;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 5px 4px;
+  flex: 0 0 auto;
   margin-bottom: 8px;
 }
 
-esbozo-editor .style-note .head b { font-family: var(--font-hand); font-weight: 400; font-size: 15px; }
-esbozo-editor .style-note .head span { color: var(--muted); font-family: var(--font-mono); font-size: 9.5px; }
+/* The rows scroll inside the note's border whenever the cap cannot show them:
+   the note keeps every row it has, and none of them reaches past the paper. */
+esbozo-editor .style-note .rows {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+}
 
-esbozo-editor .style-note .group + .group {
+esbozo-editor .style-note .head b { flex: 0 0 auto; font-family: var(--font-hand); font-weight: 400; font-size: 15px; }
+
+/* The id takes what is left of the line, so the title and the Order buttons
+   keep their width and a long id is the one that gives way. */
+esbozo-editor .style-note .head span {
+  flex: 0 1 auto;
+  min-width: 0;
+  margin-left: auto;
+  overflow: hidden;
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* Order sits in the header, drawn as icons beside the id, so the title, the
+   four Order buttons and the id are one line at 220px. */
+esbozo-editor .style-note .head .acts { flex: 0 0 auto; gap: 2px; }
+esbozo-editor .style-note .head .acts button.art { padding: 1px 2px; }
+
+esbozo-editor .style-note .group.ruled {
   margin-top: 9px;
   padding-top: 8px;
   border-top: 1px dashed var(--line-strong);
 }
 
-esbozo-editor .style-note .row { display: flex; align-items: center; gap: 8px; margin: 5px 0; }
+esbozo-editor .style-note .row {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 2px;
+  margin: 6px 0;
+}
 
 esbozo-editor .style-note .row-label {
-  width: 60px;
-  flex: none;
   color: var(--muted);
-  font-size: 9.5px;
-  letter-spacing: 0.06em;
+  font-family: var(--font-mono);
+  font-size: 8.5px;
+  letter-spacing: 0.09em;
   text-transform: uppercase;
   white-space: nowrap;
 }
@@ -646,6 +698,23 @@ esbozo-editor .style-note .seg.greys button {
 
 esbozo-editor .style-note .seg.greys button[aria-pressed="true"] { outline: 1.5px solid var(--ink); outline-offset: 1px; }
 
+/* The Size row is four boxes of their own: each one a bed of its own, with the
+   value's letter in the hand font, and the pressed one filled in like any other
+   row's pick. The gaps between them stay, so the row reads as four picks. */
+esbozo-editor .style-note .seg.boxed button {
+  flex: 1;
+  min-height: 17px;
+  padding: 2px 0;
+  border-radius: 5px;
+  background: var(--line);
+  text-align: center;
+  font-family: var(--font-hand);
+  font-size: 12px;
+}
+
+esbozo-editor .style-note .seg.boxed button:hover { background: var(--line-strong); color: var(--ink); }
+esbozo-editor .style-note .seg.boxed button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+
 esbozo-editor .style-note .mix { font-family: var(--font-hand); font-size: 10.5px; color: var(--muted); }
 
 esbozo-editor .style-note .end { font-family: var(--font-hand); font-size: 10.5px; color: var(--muted); }
@@ -670,7 +739,31 @@ esbozo-editor .style-note .acts button {
 }
 
 esbozo-editor .style-note .acts button:hover { border-color: var(--line-strong); background: var(--line); }
+
+/* An action's drawn face takes less room than a word: six of them share one
+   row of Line up without wrapping. */
+esbozo-editor .style-note .acts button.art { padding: 2px 4px; }
 esbozo-editor .style-note .acts button[aria-pressed="true"] { border-color: var(--ink); background: var(--ink); color: var(--paper); }
+
+/* The note's buttons wear the Rail's pencil, drawn twice, so a pick reads as a
+   picture and the words it keeps are its name and its tooltip. The ink is
+   `currentColor`, so a pressed button's icon is drawn in paper. */
+esbozo-editor .style-note button svg {
+  display: block;
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  overflow: visible;
+}
+
+esbozo-editor .style-note .head .acts button svg { width: 15px; height: 15px; }
+
+esbozo-editor .style-note button svg .ghost { opacity: 0.3; transform: translate(0.8px, 0.7px); }
+esbozo-editor .style-note button[aria-pressed="true"] svg .ghost { opacity: 0.45; }
 
 esbozo-editor .point-menu {
   position: absolute;

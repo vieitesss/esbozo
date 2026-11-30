@@ -10,6 +10,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { loadProjectModules } from './modules.ts';
+import { memoryStorage, throwingStorage } from './storage.ts';
 import type { Box } from '../src/editor/geometry.ts';
 
 const { railOrientation, placeRail, railEdgeMiddle, readRailPlace, writeRailPlace } =
@@ -19,46 +20,6 @@ const OUTLINES = {
   lying: { width: 246, height: 63, overhang: 7 },
   standing: { width: 63, height: 246, overhang: 7 },
 };
-
-function memoryStorage(initial: Record<string, string> = {}): Storage {
-  const map = new Map<string, string>(Object.entries(initial));
-  return {
-    get length() {
-      return map.size;
-    },
-    clear() {
-      map.clear();
-    },
-    getItem(key: string) {
-      return map.get(key) ?? null;
-    },
-    key(index: number) {
-      return [...map.keys()][index] ?? null;
-    },
-    removeItem(key: string) {
-      map.delete(key);
-    },
-    setItem(key: string, value: string) {
-      map.set(key, value);
-    },
-  };
-}
-
-function throwingStorage(): Storage {
-  const fail = (): never => {
-    throw new Error('storage blocked');
-  };
-  return {
-    get length() {
-      return 0;
-    },
-    clear: fail,
-    getItem: fail,
-    key: fail,
-    removeItem: fail,
-    setItem: fail,
-  };
-}
 
 test('corner-to-corner diagonals split a wide box into lying (top/bottom) and standing (left/right)', () => {
   const wide = { width: 1200, height: 600 };

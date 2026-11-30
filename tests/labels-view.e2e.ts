@@ -8,6 +8,7 @@ import { expect } from 'e2e';
 import type { Screen } from 'e2e';
 import {
   MIXED,
+  NOTE,
   ROOM,
   SCENE,
   VIEW,
@@ -33,8 +34,8 @@ const STRAY_FRAGMENT = JSON.stringify({
   elements: [{ id: 'stray', type: 'rectangle', x: 0, y: 0, width: 20, height: 20 }],
 });
 
-/** A word wide enough that the grown Element reaches under the docked note. */
-const HUGE_WORD = LONG_WORD + LONG_WORD;
+/** A word long enough that the grown Element reaches under the note. */
+const HUGE_WORD = LONG_WORD + LONG_WORD + LONG_WORD;
 
 /**
  * Leaves words on the browser's primary selection, the way a person does: words
@@ -373,16 +374,19 @@ describe('labels view', () => {
 
     await doubleClickScene(ui, { x: 100, y: 80 }, ROOM);
     const label = screen.getByRole('textbox', { name: 'Label' });
-    // The note's room: docked to the right edge, 312px wide, a 16px margin out.
-    const noteRoom: Rect = { x: 944, y: 120, width: 330, height: 600 };
-    const baseline = (await shot(ui)).darkCount(noteRoom, DARK);
+    /** The sliver of page just left of the note, over the grown Label's rows. */
+    const sliver: Rect = { x: NOTE.x - 6, y: NOTE.y, width: 6, height: NOTE.height };
+    const baseline = (await shot(ui)).darkCount(sliver, DARK);
 
     await label.pressSequentially(HUGE_WORD);
 
     // The words the person typed are on the page, and neither the grown Element
-    // nor the caret on its glyphs is drawn over the note: its ink is its own.
+    // nor the caret on its glyphs is drawn over the note: the sliver beside it
+    // is bare, and ink that ran under the note would fill it up to the note's
+    // own edge.
     const grown = await shot(ui);
-    expect(grown.darkCount(noteRoom, DARK)).toBeLessThanOrEqual(baseline + 50);
+    expect(grown.darkBounds({ x: 0, y: NOTE.y, width: NOTE.x, height: NOTE.height }, DARK)).not.toBeNull();
+    expect(grown.darkCount(sliver, DARK)).toBeLessThanOrEqual(baseline + 50);
 
     await label.press('Escape');
     const element = (await savedScene(ui, 'room.json')).elements[0];

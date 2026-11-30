@@ -1,8 +1,8 @@
 /**
  * Browser seam: the view — Space and the wheel, a middle drag, the dot Grid, the tool
- * rail the page hangs the view's own chrome on, and the docked note the view has
- * to pan and zoom clear of. Asserted on where the ink lands and on the Scene,
- * which a pan must leave alone.
+ * rail the page hangs the view's own chrome on, and the note the view has to pan
+ * and zoom clear of, wherever it rests. Asserted on where the ink lands and on
+ * the Scene, which a pan must leave alone.
  */
 import { test } from '@e2e-dev/web';
 import { expect } from 'e2e';
@@ -12,6 +12,8 @@ import {
   EDGE_SCENE,
   LONG_1366,
   LONG_SCENE,
+  NOTE,
+  NOTE_1366,
   SHAFT,
   SHAFT_SCENE,
   WIDE_1366,
@@ -264,13 +266,13 @@ test('the Style note never covers the selection: the view pans clear of it', asy
   const ui = { app, browser, screen };
   await openEditor(ui, { A: { 'edge.json': EDGE_SOURCE } }, 'edge.json');
 
-  /** Everything left of the note, over the right-hand box. */
-  const LEFT_OF_NOTE: Rect = { x: 600, y: 340, width: 340, height: 120 };
-  const before = (await shot(ui)).darkCentre(LEFT_OF_NOTE, 0.6);
-  expect(before.count).toBeGreaterThan(0);
+  /** The far box's rows in the room left of the note. */
+  const BESIDE: Rect = { x: 860, y: 340, width: NOTE.x - 860, height: 120 };
+  const before = (await shot(ui)).darkCentre(BESIDE, 0.6);
+  expect(before.count).toBeGreaterThan(100);
 
-  // The right-hand box sits under where the note will dock.
-  await clickScene(ui, { x: 760, y: 80 }, [], EDGE);
+  // The far box sits under where the note will rest.
+  await clickScene(ui, { x: 1000, y: 80 }, [], EDGE);
   await expect(ui.screen.getByRole('dialog', 'Style')).toBeVisible();
 
   // Panning is a view change, so the Scene on disk is untouched. Whether the
@@ -278,29 +280,46 @@ test('the Style note never covers the selection: the view pans clear of it', asy
   // `tests/visual.e2e.ts`: the note is opaque, so pixels cannot see behind it.
   expect((await savedFiles(ui))['edge.json']).toBe(EDGE_SOURCE);
 
-  const after = (await shot(ui)).darkCentre(LEFT_OF_NOTE, 0.6);
-  expect(after.count).toBeGreaterThan(0);
-  // The box moved left, which is what makes room for the note.
-  expect(after.x).toBeLessThan(before.x - 20);
+  const after = (await shot(ui)).darkCentre(BESIDE, 0.6);
+  // The box is now in the room left of the note, and most of what is left of it
+  // is there: it moved left, which is what makes room for the note.
+  expect(after.count).toBeGreaterThan(before.count * 3);
+  expect(after.x).toBeLessThan(before.x - 40);
+  // And the shortest pan leaves it where it cannot be covered at all: its ink
+  // ends a gap short of the note's own edge rather than running under it.
+  const ink = (await shot(ui)).darkBounds(BESIDE, 0.6)!;
+  expect(ink.x + ink.width).toBeLessThan(NOTE.x - 6);
 });
 
-test('a selection wider than the room beside the note zooms out to fit', async ({ app, browser, screen }) => {
+/**
+ * The strips above and below the note a clearance can put the WIDE bar in, each
+ * reaching the note's own edge: a pan leaves the selection a gap away, so a
+ * cleared bar sits flush in one of them at whatever zoom it has.
+ */
+const ABOVE_THE_NOTE: Rect = { x: 200, y: 20, width: 900, height: 210 };
+const BELOW_THE_NOTE: Rect = { x: 200, y: 540, width: 900, height: 220 };
+
+test('a selection too wide for the room beside the note pans clear of it', async ({ app, browser, screen }) => {
   const ui = { app, browser, screen };
   await ui.browser.setViewport({ width: 1366, height: 768 });
   await openEditor(ui, { A: { 'wide.json': WIDE_SOURCE } }, 'wide.json');
 
   await expect(zoomReadout(ui)).toHaveText('100%');
 
-  // A bar wider than everything left of the note: no pan can clear it, so the
-  // view zooms out just far enough to show the whole bar beside the note.
+  // A bar wider than everything left of the note, so no pan to a side clears it:
+  // the shortest pan that does is the one above or below the note, and the bar
+  // rests on the page's own middle, so those two are as short as each other.
   await clickScene(ui, { x: 200, y: 80 }, [], WIDE_1366);
   await expect(ui.screen.getByRole('dialog', 'Style')).toBeVisible();
-  await expect.poll(() => zoomPercent(ui)).toBeLessThan(100);
 
-  // The bar is still painted where the note leaves room, and a zoom is a view
-  // change: the Scene on disk is byte for byte the one that was opened.
-  const bar: Rect = { x: 200, y: 300, width: 600, height: 150 };
-  expect((await shot(ui)).darkCount(bar, 0.6)).toBeGreaterThan(45000);
+  // Nothing was given up for it: the view keeps the 100% it had.
+  await expect(zoomReadout(ui)).toHaveText('100%');
+  const cleared = await shot(ui);
+  expect(
+    Math.max(cleared.darkCount(ABOVE_THE_NOTE, 0.6), cleared.darkCount(BELOW_THE_NOTE, 0.6)),
+  ).toBeGreaterThan(45000);
+
+  // A pan is a view change: the Scene on disk is byte for byte the one opened.
   expect((await savedFiles(ui))['wide.json']).toBe(WIDE_SOURCE);
 });
 
@@ -309,30 +328,38 @@ test('a fit and a zoom of the view keep the selection clear of the note', async 
   await ui.browser.setViewport({ width: 1366, height: 768 });
   await openEditor(ui, { A: { 'wide.json': WIDE_SOURCE } }, 'wide.json');
 
-  const zoom = () => zoomPercent(ui);
-  /** Rows of the bar left of the note, where the view puts all of it when cleared. */
-  const BESIDE: Rect = { x: 200, y: 355, width: 500, height: 60 };
+  /**
+   * Whether the bar is whole in the strip above the note or the one below it, its
+   * ink inside the room the note leaves rather than level with the note itself.
+   */
+  async function cleared(): Promise<boolean> {
+    const view = await shot(ui);
+    const bar = (room: Rect): Rect | null =>
+      view.darkCount(room, 0.6) > 45000 ? view.darkBounds(room, 0.6) : null;
+    const above = bar(ABOVE_THE_NOTE);
+    const below = bar(BELOW_THE_NOTE);
+    return (
+      (above !== null && above.y + above.height <= NOTE_1366.y) ||
+      (below !== null && below.y >= NOTE_1366.y + NOTE_1366.height)
+    );
+  }
 
   await clickScene(ui, { x: 200, y: 80 }, [], WIDE_1366);
   await expect(ui.screen.getByRole('dialog', 'Style')).toBeVisible();
-  await expect.poll(zoom).toBeLessThan(100);
-  const cleared = await zoom();
-  expect((await shot(ui)).darkCount(BESIDE, 0.6)).toBeGreaterThan(20000);
+  await expect.poll(cleared).toBe(true);
 
   // A fit puts the page at 100%, which hides the bar's right end under the note:
   // the clearance runs before the fit is painted, so it never shows covered.
   await ui.browser.keyboard.press('Meta+0');
-  await expect.poll(zoom).toBeLessThan(100);
-  expect(await zoom()).toBe(cleared);
-  expect((await shot(ui)).darkCount(BESIDE, 0.6)).toBeGreaterThan(20000);
+  await expect(zoomReadout(ui)).toHaveText('100%');
+  await expect.poll(cleared).toBe(true);
 
-  // A wheel zoom-in would leave too little room for the bar, so the clearance
-  // zooms back out: the bar does not slip under the note after the wheel either.
-  await ui.browser.mouse.move(640, 400);
+  // A wheel zoom-in at the page's own top left leaves too little room above the
+  // bar, and the clearance makes room again: the bar does not slip under the
+  // note after the wheel either.
+  await ui.browser.mouse.move(300, 80);
   await ui.browser.mouse.wheel(0, -240);
-  await expect.poll(zoom).toBeLessThan(100);
-  expect(await zoom()).toBe(cleared);
-  expect((await shot(ui)).darkCount(BESIDE, 0.6)).toBeGreaterThan(20000);
+  await expect.poll(cleared).toBe(true);
 
   // Every one of those is a view change, not an edit.
   expect((await savedFiles(ui))['wide.json']).toBe(WIDE_SOURCE);
@@ -347,21 +374,22 @@ test('a bare vertical shaft is cleared of the note like a box', async ({ app, br
   await clickScene(ui, { x: 1080, y: 180 }, [], SHAFT);
   await expect(ui.screen.getByRole('dialog', 'Style')).toBeVisible();
 
-  // The shaft is four pixels wide and 240 tall, so its column left of the note
-  // holds most of a thousand ink pixels; under the note it held none.
-  const COLUMN: Rect = { x: 900, y: 300, width: 60, height: 200 };
+  // The shaft is four pixels wide and 240 tall, so the strip a gap short of the
+  // note's own left edge holds its column of ink; under the note it held none.
+  const COLUMN: Rect = { x: NOTE.x - 76, y: 300, width: 60, height: 200 };
   expect((await shot(ui)).darkCount(COLUMN, 0.6)).toBeGreaterThan(300);
   expect((await savedFiles(ui))['shaft.json']).toBe(SHAFT_SOURCE);
 });
 
-test('a rectangle too wide for the note zooms out past the manual zoom floor', async ({ app, browser, screen }) => {
+test('a selection too big for any pan zooms out past the manual zoom floor', async ({ app, browser, screen }) => {
   const ui = { app, browser, screen };
   await ui.browser.setViewport({ width: 1366, height: 768 });
   await openEditor(ui, { A: { 'long.json': LONG_SOURCE } }, 'long.json');
 
-  // 15,000 units wide: the room left of the note fits it at about 6%, below the
-  // 10% a person may zoom to by hand.
-  await clickScene(ui, { x: 4000, y: 200 }, [], LONG_1366);
+  // 15,000 units wide and 9,000 tall: no pan clears the note of it, and the room
+  // left of the note fits it at about 7%, below the 10% a person may zoom to by
+  // hand.
+  await clickScene(ui, { x: 4000, y: 4000 }, [], LONG_1366);
   await expect(ui.screen.getByRole('dialog', 'Style')).toBeVisible();
   await expect.poll(() => zoomPercent(ui)).toBeLessThan(10);
 
@@ -391,16 +419,16 @@ test('the Style note fits a 1366×768 window', async ({ app, browser, screen }) 
 // ----------------------------------------- the floating rail and the note's room
 
 /**
- * One filled band the note covers: 900 units wide at 1:1, wider than the room
- * left of the note when the rail would have been a limit, but fitting at 100%
- * against the editor's own left edge.
+ * One filled band the note covers: 1000 units wide at 1:1, wide enough that the
+ * pan which clears the note carries its left end past a standing rail and into
+ * the editor's own room, while still fitting at 100%.
  */
 const CLEAR_SCENE = {
   version: 1,
   title: 'Clear',
   defaults: { roughness: 1 },
   elements: [
-    { id: 'band', type: 'rectangle', x: 0, y: 0, width: 900, height: 120, fill: { kind: 'solid', grey: 6 } },
+    { id: 'band', type: 'rectangle', x: 0, y: 0, width: 1000, height: 120, fill: { kind: 'solid', grey: 6 } },
   ],
 };
 const CLEAR_SOURCE = JSON.stringify(CLEAR_SCENE, null, 2);
@@ -464,8 +492,10 @@ test('the note’s limit ignores the rail, wherever it rests', async ({ app, bro
   expect(await stripInk(ui)).toEqual(strip);
   expect((await savedFiles(ui))['clear.json']).toBe(CLEAR_SOURCE);
 
-  // The Style note no longer makes room for the rail: the view pans to the
-  // editor's own left edge at 100% zoom, and the band draws into RAIL_LIMIT.
+  // The Style note no longer makes room for the rail: the view pans until the
+  // band is a gap short of the note, which puts its left end within a gap of the
+  // editor's own edge, and the band draws into RAIL_LIMIT — past the strip's
+  // place rather than stopping where the strip stands.
   expect(await zoomPercent(ui)).toBe(100);
   expect((await shot(ui)).darkCount(RAIL_LIMIT, 0.6)).toBeGreaterThan(500);
 });

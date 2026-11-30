@@ -226,12 +226,12 @@ test('a new Text is typed in place, in the hand it draws in, and stays as words 
   );
 });
 
-test('the Style menu is a note taped to the right edge, and it leaves the selection in view', async ({ agent, app, browser, screen }) => {
+test('the Style note is a note taped to the right edge, and it leaves the selection in view', async ({ agent, app, browser, screen }) => {
   const ui = { agent, app, browser, screen };
   await openEditor(ui, { A: { 'edge.json': EDGE_SOURCE } }, 'edge.json');
 
   // The right-hand box, which the note would cover if the view did not pan.
-  await clickScene(ui, { x: 760, y: 80 }, [], EDGE);
+  await clickScene(ui, { x: 1000, y: 80 }, [], EDGE);
 
   await ui.agent.assert(
     'a pale paper note held by a strip of tape at its top sits against the right edge of the window, tipped a fraction of a degree the way a taped note hangs; inside it are short rows of small buttons in a hand-written style; the selected rectangle is fully visible in the canvas beside the note and no part of it is hidden behind the note',
@@ -268,7 +268,7 @@ test('a Label that does not fit its Element is outlined in red, as ez check repo
   );
 });
 
-test('the Style menu fits a 1366×768 window beside the selection', async ({ agent, app, browser, screen }) => {
+test('the Style note fits a 1366×768 window beside the selection', async ({ agent, app, browser, screen }) => {
   const ui = { agent, app, browser, screen };
   await ui.browser.setViewport({ width: 1366, height: 768 });
   await openEditor(ui, { A: { 'edge.json': EDGE_SOURCE } }, 'edge.json');
@@ -281,16 +281,17 @@ test('the Style menu fits a 1366×768 window beside the selection', async ({ age
   );
 });
 
-test('a selection too wide to pan clear of the note is zoomed out to fit beside it', async ({ agent, app, browser, screen }) => {
+test('a selection too wide to pan clear of the note is panned above or below it', async ({ agent, app, browser, screen }) => {
   const ui = { agent, app, browser, screen };
   await ui.browser.setViewport({ width: 1366, height: 768 });
   await openEditor(ui, { A: { 'wide.json': WIDE_SOURCE } }, 'wide.json');
 
-  // A bar wider than everything left of the note: panning cannot clear it.
+  // A bar wider than everything left of the note, so no pan to a side clears it:
+  // the shortest pan that does is the one above or below the note.
   await clickScene(ui, { x: 200, y: 80 }, [], WIDE_1366);
 
   await ui.agent.assert(
-    'one wide dark filled bar lies across the canvas and its right end stops clear of the pale paper note at the right edge: no part of the bar is hidden behind the note, and the bar is whole rather than cut off by the left side of the window',
+    'one wide dark filled bar lies across the canvas on the page above or below the pale paper note at the right edge: no part of the bar is hidden behind the note, and the bar is whole rather than cut off by the sides of the window',
     { vision: 'only' },
   );
 });

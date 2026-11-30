@@ -63,7 +63,7 @@ const SNAP_GROW = 4;
 const LABEL_CUE_GAP = 2;
 /** How far off the drawn words a press is still a press in them, in screen pixels. */
 const WORDS_TOLERANCE = 8;
-/** Breathing room between the Style menu and the selection it must not cover. */
+/** Breathing room between the Style note and the selection it must not cover. */
 const MENU_GAP = 16;
 
 /**
@@ -103,7 +103,7 @@ interface PageHost {
 interface PageParts extends ViewportParts {
   /** The group every Element's drawing goes into. */
   readonly painted: SVGGElement;
-  /** The docked Style note, which must never sit on what it edits. */
+  /** The Style note, which floats where it was left and never sits on what it edits. */
   readonly note: HTMLElement;
 }
 
@@ -228,12 +228,15 @@ export class Page {
   }
 
   /**
-   * The note is docked to the right edge and must never sit on what it edits.
-   * One rectangle policy does it: the view pans left just far enough, and zooms
-   * out just far enough when a pan cannot clear a wide selection. Panning waits
-   * for the end of a drag, because moving the view out from under the pointer
-   * mid-drag would make the Element chase it. The rectangle is measured from
-   * what the page shows, so a box grown by the words being typed is cleared too.
+   * The Style note must never sit on what it edits, wherever it rests.
+   * One rectangle policy does it: the view pans whichever way is shortest to
+   * clear the note, and zooms out just far enough when no pan can clear a big
+   * selection. Panning waits for the end of a drag, because moving the view out
+   * from under the pointer mid-drag would make the Element chase it. The
+   * rectangle is measured from what the page shows, so a box grown by the words
+   * being typed is cleared too, and it is kept inside the editor's own box with
+   * the Rail's own gap, since the Rail floats over the page and may cover the
+   * note.
    */
   clearOfNote(): void {
     if (this.#host.dragging()) {
@@ -245,6 +248,7 @@ export class Page {
     }
     const { elements: shown } = this.#host.shown();
     const selected = new Set(this.#host.hand.selected);
+    const { width, height } = this.viewport.size();
     this.viewport.view = clearedView(this.viewport.view, {
       selection: boxOf(
         shown.filter((element) => selected.has(element.id)),
@@ -252,9 +256,12 @@ export class Page {
         this.#host.layout(),
       ),
       note: box,
-      // The Rail floats over the editor and may cover the Style note, so the
-      // note's left limit is always the editor's own left edge plus MENU_GAP.
-      left: MENU_GAP,
+      bounds: {
+        x: MENU_GAP,
+        y: MENU_GAP,
+        width: width - MENU_GAP * 2,
+        height: height - MENU_GAP * 2,
+      },
       gap: MENU_GAP,
     });
   }

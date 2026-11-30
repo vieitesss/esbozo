@@ -200,6 +200,7 @@ interface Press {
 interface GestureHost {
   readonly board: HTMLElement;
   readonly canvas: SVGSVGElement;
+  /** The Style note, which answers a second click of its own. */
   readonly menu: HTMLElement;
   /** The tool rail: the page's chrome, so a press on it is no press on the board (#29 D5). */
   readonly rail: HTMLElement;
@@ -1134,7 +1135,7 @@ export class Gestures {
       (element) => page.ink(element),
     );
     // A double-click opens the words under its first click: selecting what it
-    // landed on can dock the note and pan the view, so what the second click
+    // landed on can open the note and pan the view, so what the second click
     // sees is not what the person aimed at. The press is recorded before any of
     // that.
     this.#press = {
@@ -1248,6 +1249,13 @@ export class Gestures {
     this.#drag = entryOf(drag).settle(drag, event, this.#run);
   };
 
+  /**
+   * A press on the note. The note is there only because the first click of a
+   * double-click selected something, and it can rest right where the second
+   * click lands. The words that open are still the ones the first click
+   * found, and the press makes no pick of its own: cancelling it takes the
+   * compatibility click with it.
+   */
   menuPress = (event: PointerEvent): void => {
     const first = this.#lastClick;
     if (first === null || event.button !== 0) {

@@ -1,5 +1,5 @@
 /**
- * Browser seam: the Style menu — the controls a selection can use, the value a pick
+ * Browser seam: the Style note — the controls a selection can use, the value a pick
  * writes to every selected Element, the one undo step a pick is, and the Scene
  * default roughness the status bar sets. Asserted on the saved Scene.
  */
@@ -8,16 +8,18 @@ import { afterAll, expect } from 'e2e';
 import {
   EMPTY,
   MIXED,
+  THREE,
   clickScene,
   expectSvgMatchesCli,
   openEditor,
   openNewScene,
   savedScene,
+  settle,
 } from './helpers.ts';
-import type { Ui, View } from './helpers.ts';
+import type { Point, Ui, View } from './helpers.ts';
 import { shot } from './pixels.ts';
 import type { Rect } from './pixels.ts';
-import { SCENE_SOURCE, MIXED_SOURCE, control } from './editor-shared.ts';
+import { SCENE_SOURCE, MIXED_SOURCE, THREE_SOURCE, control } from './editor-shared.ts';
 import { removeTempFolders } from '../test/temp.ts';
 
 afterAll(removeTempFolders);
@@ -29,7 +31,7 @@ async function expectNoControl(ui: Ui, names: readonly string[]): Promise<void> 
   }
 }
 
-test('the Style menu is open only while something is selected', async ({ app, browser, screen }) => {
+test('the Style note is open only while something is selected', async ({ app, browser, screen }) => {
   const ui = { app, browser, screen };
   await openEditor(ui, { A: { 'scene.json': SCENE_SOURCE } }, 'scene.json');
 
@@ -40,6 +42,70 @@ test('the Style menu is open only while something is selected', async ({ app, br
 
   await ui.browser.keyboard.press('Escape');
   await expect(ui.screen.getByRole('dialog', 'Style')).toBeHidden();
+});
+
+/**
+ * The bare paper under the note's own border at 1280×510: the note rests at its
+ * right edge, 16px in and 220 wide, and its cap is the window's 510 less 44, so
+ * its card runs 1044…1264 across and 22…489 down. A row the note cannot show
+ * but hangs below its border paints ink on that paper — from 489, the first row
+ * under the border, down to 505, the last one above the focus ring the focused
+ * canvas draws 4px inside the page's own edge.
+ */
+const BELOW_BORDER: Rect = { x: 1050, y: 489, width: 175, height: 17 };
+
+/** The last rows the card has room to paint, just inside that border. */
+const INSIDE_BORDER: Rect = { x: 1050, y: 450, width: 175, height: 30 };
+
+/** A strip of the card's rows, low in its border: what the scroll moves through it. */
+const ROWS_AT_BOTTOM: Rect = { x: 1050, y: 400, width: 175, height: 60 };
+
+/** A point on the rows the note cannot show at that window: inside its border. */
+const OVER_ROWS: Point = { x: 1150, y: 430 };
+
+test('a note taller than the window scrolls its rows inside its border', async ({
+  app,
+  browser,
+  screen,
+}) => {
+  const ui = { app, browser, screen };
+  await openEditor(ui, { A: { 'scene.json': THREE_SOURCE } }, 'scene.json');
+
+  // Three Rectangles: the tallest note the Style note opens.
+  await clickScene(ui, { x: 100, y: 70 }, [], THREE);
+  await clickScene(ui, { x: 200, y: 220 }, ['Shift'], THREE);
+  await clickScene(ui, { x: 430, y: 130 }, ['Shift'], THREE);
+  await expect(screen.getByRole('dialog', 'Style')).toContainText('3 Elements');
+
+  // The window shrinks to less than the rows need. The note keeps its cap and
+  // scrolls what it cannot show, so no row of it hangs past its own border and
+  // off the bottom of the page.
+  await browser.setViewport({ width: 1280, height: 510 });
+  await settle(ui);
+  const page = await shot(ui);
+  expect(page.darkCount(INSIDE_BORDER, 0.6), 'the note paints its rows down to its card').toBeGreaterThan(
+    0,
+  );
+  expect(page.darkCount(BELOW_BORDER, 0.6), 'and none of them past its own border').toBe(0);
+
+  // The rows it cannot show are a scroll away, not gone: a wheel inside the note's
+  // border scrolls its own rows, so the strip of them the pointer rests on is not
+  // the ink it was.
+  await browser.mouse.move(OVER_ROWS.x, OVER_ROWS.y);
+  const resting = (await shot(ui)).darkCount(ROWS_AT_BOTTOM, 0.6);
+  await browser.mouse.wheel(0, 600);
+  await settle(ui);
+  expect(
+    (await shot(ui)).darkCount(ROWS_AT_BOTTOM, 0.6),
+    'the wheel scrolls the rows the note cannot show',
+  ).not.toBe(resting);
+
+  // And the row that scrolled into the card is a control a person presses: three
+  // Rectangles 100, 80 and 60 wide, their outer edges kept where they are, come to
+  // even 90px gaps, so the middle one starts at 230 — the pick the saved Scene keeps.
+  await control(ui, 'Spread: horizontal').click();
+  const scene = await savedScene(ui);
+  expect(scene.elements.map((element) => element.x)).toEqual([40, 230, 400]);
 });
 
 test('the note names the one Text a new Scene holds, once it is placed', async ({ app, browser, screen }) => {
@@ -67,7 +133,7 @@ test('every style control changes the selected Element in the saved Scene', asyn
   // One pick per row, each its own autosaved edit; the Scene after all of them
   // is what proves none was lost or written over another.
   await control(ui, 'Rough: cartoonist').click();
-  await control(ui, 'Stroke: extra').click();
+  await control(ui, 'Weight: extra').click();
   await control(ui, 'Line: dotted').click();
   await control(ui, 'Fill: cross').click();
   await control(ui, 'Grey: grey 5').click();
@@ -107,15 +173,15 @@ test('the menu offers only the controls the selection can use', async ({ app, br
   // words that take a size and an alignment of their own on the block the shaft
   // gives them.
   await clickScene(ui, { x: 200, y: 280 }, [], MIXED);
-  await expect(control(ui, 'Head ←: dot')).toBeVisible();
-  await expect(control(ui, 'Head →: bar')).toBeVisible();
+  await expect(control(ui, 'Head start: dot')).toBeVisible();
+  await expect(control(ui, 'Head end: bar')).toBeVisible();
   await expect(control(ui, 'Rough: cartoonist')).toBeVisible();
   await expect(control(ui, 'Align: centre')).toBeVisible();
   await expect(control(ui, 'Corners: sharp')).toBeVisible();
   await expectNoControl(ui, ['Fill: hachure', 'Grey: grey 5']);
 
-  await control(ui, 'Head ←: dot').click();
-  await control(ui, 'Head →: bar').click();
+  await control(ui, 'Head start: dot').click();
+  await control(ui, 'Head end: bar').click();
   let scene = await savedScene(ui);
   expect(scene.elements.find((element) => element.id === 'shaft')?.heads).toEqual({
     start: 'dot',
@@ -127,7 +193,7 @@ test('the menu offers only the controls the selection can use', async ({ app, br
   await clickScene(ui, { x: 277, y: 110 }, [], MIXED);
   await expect(control(ui, 'Size: L')).toBeVisible();
   await expect(control(ui, 'Align: centre')).toBeVisible();
-  await expectNoControl(ui, ['Rough: cartoonist', 'Stroke: extra', 'Corners: round']);
+  await expectNoControl(ui, ['Rough: cartoonist', 'Weight: extra', 'Corners: round']);
 
   await control(ui, 'Size: L').click();
   await control(ui, 'Align: centre').click();
@@ -137,6 +203,29 @@ test('the menu offers only the controls the selection can use', async ({ app, br
     fontSize: 'L',
     textAlign: 'center',
   });
+});
+
+test('the Size row shows each size’s own letter, in boxes that share one line', async ({ app, browser, screen }) => {
+  const ui = { app, browser, screen };
+  await ui.browser.setViewport({ width: 1280, height: 800 });
+  await openEditor(ui, { A: { 'scene.json': MIXED_SOURCE } }, 'scene.json');
+  await clickScene(ui, { x: 277, y: 110 }, [], MIXED);
+  await expect(control(ui, 'Size: L')).toBeVisible();
+  await settle(ui);
+
+  // The bottom left of the note, on a Text's note at 1280×800: the row's four
+  // boxes, named by where the sweep of them starts and ends. An unpressed box
+  // holds one letter in the page's quiet grey, and its bed — `--line` over paper
+  // — is far paler than the ink this threshold counts, so what the box counts is
+  // its letter and nothing of the box it sits in.
+  const FIRST: Rect = { x: 1062, y: 414, width: 38, height: 17 };
+  const SECOND: Rect = { x: 1110, y: 414, width: 38, height: 17 };
+  const ROW: Rect = { x: 1058, y: 408, width: 193, height: 28 };
+  const page = await shot(ui);
+  expect(page.darkCount(FIRST, 0.7), 'the first box shows its S').toBeGreaterThan(0);
+  expect(page.darkCount(SECOND, 0.7), 'and the next shows its M').toBeGreaterThan(0);
+  // The four boxes stand on one line: the row's ink is no taller than a box.
+  expect(page.darkBounds(ROW, 0.6)!.height, 'four boxes on one line').toBeLessThan(30);
 });
 
 test('Align is offered for words and boxes, a shaft’s Label among them', async ({ app, browser, screen }) => {

@@ -1,5 +1,5 @@
 /**
- * The Style menu's controls: which Scene fields it can change, which of them a
+ * The Style note's controls: which Scene fields it can change, which of them a
  * selection can use, what each shows now, and how a pick changes an Element.
  *
  * The values are the Scene schema's (`../scene.ts`), and they are not repeated
@@ -64,6 +64,11 @@ export interface StyleControl {
   readonly choices: readonly StyleChoice[];
   /** Draws colour swatches instead of words. */
   readonly swatches?: boolean;
+  /**
+   * Draws each button as a box of its own, for a row whose values a person reads
+   * at a glance as a ladder from small to big.
+   */
+  readonly boxed?: boolean;
   /** Whether an Element can take this control at all. */
   readonly usable: (element: Element) => boolean;
   /**
@@ -146,7 +151,7 @@ const CONTROLS: readonly StyleControl[] = [
   },
   {
     key: 'stroke.width',
-    label: 'Stroke',
+    label: 'Weight',
     choices: choicesOf(STROKE_WIDTHS),
     usable: drawn,
     read: (element) => element.stroke.width,
@@ -212,7 +217,7 @@ const CONTROLS: readonly StyleControl[] = [
   },
   {
     key: 'heads.start',
-    label: 'Head ←',
+    label: 'Head start',
     choices: choicesOf(HEADS),
     usable: ended,
     read: (element) => (ended(element) ? element.heads.start : ''),
@@ -223,7 +228,7 @@ const CONTROLS: readonly StyleControl[] = [
   },
   {
     key: 'heads.end',
-    label: 'Head →',
+    label: 'Head end',
     choices: choicesOf(HEADS),
     usable: ended,
     read: (element) => (ended(element) ? element.heads.end : ''),
@@ -236,6 +241,7 @@ const CONTROLS: readonly StyleControl[] = [
     key: 'fontSize',
     label: 'Size',
     choices: choicesOf(FONT_SIZES),
+    boxed: true,
     usable: () => true,
     read: (element) => element.fontSize,
     write: (element, value) => ({

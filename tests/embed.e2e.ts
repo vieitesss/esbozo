@@ -613,7 +613,7 @@ test('an element with no save attribute is read-only: it says so and refuses eve
     await settle(ui);
     expect((await shot(ui)).meanLuminance(DRAWING)).toBe(selected.meanLuminance(DRAWING));
 
-    // The Style menu is a door into the Scene as well: its controls are refused
+    // The Style note is a door into the Scene as well: its controls are refused
     // the same way, with the selection left exactly as it was.
     await screen.getByRole('button', { name: 'Corners: sharp' }).click();
     await settle(ui);
@@ -1716,11 +1716,11 @@ test('the pointer measures the paper the view draws on, not the host’s border 
     // its ends — the pointer measured the paper, not the host's border. A nudge is
     // then a body move of a two-point shaft Snapped at both ends, so it carries
     // nothing and the file stays as it was.
-    await expect(screen.getByRole('button', { name: 'Start Snap' })).toHaveAttribute(
+    await expect(screen.getByRole('button', { name: 'Snap start' })).toHaveAttribute(
       'aria-pressed',
       'true',
     );
-    await expect(screen.getByRole('button', { name: 'End Snap' })).toHaveAttribute(
+    await expect(screen.getByRole('button', { name: 'Snap end' })).toHaveAttribute(
       'aria-pressed',
       'true',
     );

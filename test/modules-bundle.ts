@@ -35,12 +35,17 @@ export interface ProjectModules {
   anchoredEnds: typeof import('../src/editor/snap.ts').anchoredEnds;
   elementAt: typeof import('../src/editor/geometry.ts').elementAt;
   caretLine: typeof import('../src/editor/geometry.ts').caretLine;
+  clearedView: typeof import('../src/editor/geometry.ts').clearedView;
   Rail: typeof import('../src/editor/rail.ts').Rail;
   railOrientation: typeof import('../src/editor/rail.ts').railOrientation;
   placeRail: typeof import('../src/editor/rail.ts').placeRail;
   railEdgeMiddle: typeof import('../src/editor/rail.ts').railEdgeMiddle;
   readRailPlace: typeof import('../src/editor/rail.ts').readRailPlace;
   writeRailPlace: typeof import('../src/editor/rail.ts').writeRailPlace;
+  noteTopLeft: typeof import('../src/editor/note-place.ts').noteTopLeft;
+  readNotePlace: typeof import('../src/editor/note-place.ts').readNotePlace;
+  writeNotePlace: typeof import('../src/editor/note-place.ts').writeNotePlace;
+  clearNotePlace: typeof import('../src/editor/note-place.ts').clearNotePlace;
   Hand: typeof import('../src/editor/hand.ts').Hand;
   Exits: typeof import('../src/editor/exits.ts').Exits;
   anchorPoint: typeof import('../src/geometry.ts').anchorPoint;
@@ -75,8 +80,9 @@ export async function loadProjectModules(): Promise<ProjectModules> {
       `export { renderScene, renderElement, drawnGeometry, pageBounds } from ${source('renderer.ts')};`,
       `export { bendDots } from ${source('editor/bend-point.ts')};`,
       `export { snapTarget, withEnd, withSnapSwitch, freedEnds, anchoredEnds } from ${source('editor/snap.ts')};`,
-      `export { elementAt, caretLine } from ${source('editor/geometry.ts')};`,
+      `export { elementAt, caretLine, clearedView } from ${source('editor/geometry.ts')};`,
       `export { Rail, railOrientation, placeRail, railEdgeMiddle, readRailPlace, writeRailPlace } from ${source('editor/rail.ts')};`,
+      `export { noteTopLeft, readNotePlace, writeNotePlace, clearNotePlace } from ${source('editor/note-place.ts')};`,
       `export { Hand } from ${source('editor/hand.ts')};`,
       `export { Exits } from ${source('editor/exits.ts')};`,
       `export { anchorPoint, anchorOf } from ${source('geometry.ts')};`,

@@ -1,7 +1,7 @@
 /**
  * One of the Label suites, split by what a person sees, not by module: `tests/labels-*.e2e.ts`.
  * Browser seam: how the words are drawn — the fill they let show between them, the Align and
- * Size the Style menu gives them, and the box they grow into and are trimmed out of as
+ * Size the Style note gives them, and the box they grow into and are trimmed out of as
  * they are typed.
  */
 import { describe, test } from '@e2e-dev/web';
@@ -203,7 +203,7 @@ describe('labels draw', () => {
     expect(saved.elements[1]?.label).toBe('on the line');
   });
 
-  test("an arrow's Label takes Align and Size from the Style menu, and lines up as it is told", async ({
+  test("an arrow's Label takes Align and Size from the Style note, and lines up as it is told", async ({
     app,
     browser,
     screen,
@@ -217,7 +217,7 @@ describe('labels draw', () => {
     expect(Math.abs(wide.x + wide.width / 2 - 640)).toBeLessThan(3);
     expect(Math.abs(narrow.x + narrow.width / 2 - 640)).toBeLessThan(3);
 
-    // A shaft's Label takes an alignment from the Style menu like any other
+    // A shaft's Label takes an alignment from the Style note like any other
     // words, and the pick is what the Scene keeps.
     await clickScene(ui, { x: 300, y: 240 }, [], ALIGNED_SHAFT);
     await screen.getByRole('button', { name: 'Align: left' }).click();

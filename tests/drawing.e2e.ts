@@ -117,7 +117,7 @@ describe('the tools', () => {
     const ui = { app, browser, screen };
     await open(ui);
 
-    // Drawn clear of the room the docked note leaves, so a note that opens
+    // Drawn clear of the room the note leaves, so a note that opens
     // with each new selection never moves the page under the next drag.
     const drawings: Array<[string, Point, Point]> = [
       ['Rectangle', { x: 40, y: 200 }, { x: 140, y: 280 }],
@@ -245,9 +245,11 @@ describe('the tools', () => {
     await browser.keyboard.press('4');
     await drag(ui, at(PAPER), at({ x: PAPER.x + 100, y: PAPER.y + 100 }));
 
-    // 7 is Text: a click opens the words rather than drawing a box.
+    // 7 is Text: a click opens the words rather than drawing a box. The click
+    // lands on paper with the note for the diamond still open (page 990, 600):
+    // the note's row of labels and buttons reaches left to page 1042.
     await browser.keyboard.press('7');
-    await clickScene(ui, { x: 620, y: 300 });
+    await clickScene(ui, { x: 520, y: 300 });
     const input = screen.getByRole('textbox', { name: 'Text' });
     await input.pressSequentially('rail order');
     await input.press('Escape');
@@ -1063,7 +1065,7 @@ describe('shortcuts that edit', () => {
     // Draw, move, delete: three actions. The Element's id is the Scene's to
     // choose, so it is read back from the Scene rather than assumed.
     await browser.keyboard.press('r');
-    // Narrow enough to stay clear of the docked Style menu, which would otherwise
+    // Narrow enough to stay clear of the note, which would otherwise
     // pan the view and carry the page points this suite aims through with it.
     await drag(ui, at(PAPER), at({ x: PAPER.x + 50, y: PAPER.y + 100 }));
     const drawnId = (await savedScene(ui)).elements[2]?.id ?? '';

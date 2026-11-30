@@ -35,6 +35,8 @@ import type { View } from './geometry.js';
 import { Hand } from './hand.js';
 import { mountRail } from './rail.js';
 import type { MountedRail } from './rail.js';
+import { mountNoteDrag } from './note-drag.js';
+import type { MountedNoteDrag } from './note-drag.js';
 import { SHELL } from './shell.js';
 import { isShaft, snapOn } from './snap.js';
 import type { End } from './snap.js';
@@ -102,12 +104,14 @@ class EsbozoEditorElement extends HTMLElement {
   #exits!: Exits;
   /** The page's frame: the view, the drawings and the overlay that marks them. */
   #page!: Page;
-  /** The selection the Style menu was built for, so a rebuild only happens on a change. */
+  /** The selection the Style note was built for, so a rebuild only happens on a change. */
   #menuFor: string | null = null;
   #board!: HTMLElement;
   #canvas!: SVGSVGElement;
   /** The tool rail: its state, floating placement and pointer handling. */
   #rail!: MountedRail;
+  /** The Style note's drag: the pointer that carries it and the place it rests at. */
+  #noteDrag!: MountedNoteDrag;
   /** The words being typed: the field, the Element it grows and the step to its glyphs. */
   #typing!: Typing;
   #note!: HTMLElement;
@@ -162,6 +166,12 @@ class EsbozoEditorElement extends HTMLElement {
     zoomToFit: () => this.#zoomToFit(),
     resetZoom: () => this.#resetZoom(),
     placeRailAtEdge: (side) => this.#rail.placeAtEdge(side),
+    resetNotePlace: () => {
+      // Back at the right edge, the note may now sit on the selection, so the
+      // view makes room for it exactly as a drop does.
+      this.#noteDrag.reset();
+      this.#refresh();
+    },
     openFolder: () => void (this.#connection.served ? this.#showNote() : this.#connection.pick()),
   };
 
@@ -220,6 +230,15 @@ class EsbozoEditorElement extends HTMLElement {
     this.#modeLabel = this.querySelector('.mode')!;
     this.#savedLabel = this.querySelector('.saved')!;
     this.#menu = this.querySelector('.style-note')!;
+    this.#noteDrag = mountNoteDrag({
+      note: this.#menu,
+      editorSize: () => this.#page.viewport.size(),
+      screenPoint: (event) => this.#page.viewport.screenPoint(event),
+      // A drop lands the note somewhere new, so the view has to make room for the
+      // selection it may now sit on. The refresh runs outside the drag: the note is
+      // the page's chrome, and the Scene is untouched.
+      onDrop: () => this.#refresh(),
+    });
     this.#roughButton = this.querySelector('[data-act="roughness"]')!;
     // The three notes are one stack: the palette asks for every action by name,
     // the sheet names the keys, and the Scenes note lists the folder. Whichever
@@ -374,6 +393,10 @@ class EsbozoEditorElement extends HTMLElement {
         endDrag: () => this.#rail.endDrag(),
         forget: () => this.#rail.forget(),
       },
+      noteDrag: {
+        callOff: () => this.#noteDrag.escape(),
+        endDrag: () => this.#noteDrag.endDrag(),
+      },
       typing: {
         discard: () => this.#typing.end(),
       },
@@ -451,6 +474,7 @@ class EsbozoEditorElement extends HTMLElement {
     this.#board.addEventListener('wheel', this.#onWheel, { passive: false });
     this.#canvas.addEventListener('contextmenu', this.#onContextMenu);
     this.#rail.listen();
+    this.#noteDrag.listen();
     this.querySelector('.status')!.addEventListener('click', this.#onStatusClick);
     document.addEventListener('copy', this.#onCopy);
     document.addEventListener('cut', this.#onCut);
@@ -494,6 +518,7 @@ class EsbozoEditorElement extends HTMLElement {
     this.#notes.unlisten();
     document.removeEventListener('visibilitychange', this.#onInterrupt);
     this.#rail.unlisten();
+    this.#noteDrag.unlisten();
     this.#menu.removeEventListener('click', this.#onMenuClick);
     this.#menu.removeEventListener('click', this.#gestures.menuClickPress, true);
     this.#menu.removeEventListener('pointerdown', this.#gestures.menuPress);
@@ -903,7 +928,7 @@ class EsbozoEditorElement extends HTMLElement {
   // ------------------------------------------------------------------- menu
 
   /**
-   * The Style menu is there only with a selection. Its markup is rebuilt only
+   * The Style note is there only with a selection. Its markup is rebuilt only
    * when a field the note renders changes, so a drag that moves or resizes the
    * selection leaves the note alone, and a pick is read back from the same note.
    */
@@ -912,6 +937,10 @@ class EsbozoEditorElement extends HTMLElement {
     this.#menu.hidden = selected.length === 0;
     if (selected.length === 0) {
       this.#menuFor = null;
+      // Nothing left to style, so the note is gone: a drag of it has no note to
+      // carry any more, and the release that follows must not land a place for
+      // one that is not there.
+      this.#noteDrag.endDrag();
       return;
     }
     const signature = menuSignature(selected);
@@ -919,6 +948,11 @@ class EsbozoEditorElement extends HTMLElement {
       this.#menuFor = signature;
       this.#menu.innerHTML = styleNote(selected);
     }
+    // The note stays where the person left it, inside the box it now has: its
+    // rows changed with the selection, so the place is worked out again from the
+    // corner the page keeps. It runs before the view makes room for the note, so
+    // no frame shows the selection covered by a note that has not moved yet.
+    this.#noteDrag.place();
   }
 
   // ----------------------------------------------------------------- keyboard
@@ -1048,7 +1082,9 @@ class EsbozoEditorElement extends HTMLElement {
 
   #onResize = (): void => {
     this.#rail.resize();
-    // The window changed, so the room the note leaves has too.
+    // The window changed, so the room the note leaves has too. The refresh places
+    // the note again from the place the page keeps, inside the box it now has, and
+    // then makes the view clear it.
     this.#refresh();
   };
 
@@ -1080,12 +1116,13 @@ class EsbozoEditorElement extends HTMLElement {
   // ----------------------------------------------------------------------- UI
 
   /**
-   * A press on the paper, unless a drag of the rail already has the gesture. A
-   * rail drag is one pointer's, and the board hears the browser's other contacts
-   * — a pinch that spans the strip and the paper — so a press that lands under it
-   * must not draw, pick or save (D9, criterion 10). The contact is refused rather
-   * than the drag cancelled: the finger that pressed the rail keeps its release,
-   * and a drag's cancellation stays 29h's.
+   * A press on the paper, unless a drag of the rail or of the Style note already
+   * has the gesture. Such a drag is one pointer's, and the board hears the
+   * browser's other contacts — a pinch that spans the strip and the paper, or a
+   * second finger on the page while the note is in the hand — so a press that
+   * lands under it must not draw, pick or save (D9, criterion 10). The contact is
+   * refused rather than the drag cancelled: the finger that pressed the rail
+   * keeps its release, and a drag's cancellation stays 29h's.
    *
    * Refused, not merely unanswered: `Gestures` hears this pointer's move, release
    * and cancel like any other's, and a press it never took is no half of a
@@ -1094,7 +1131,7 @@ class EsbozoEditorElement extends HTMLElement {
    * mouse's Rectangle, finishing it early where the finger happened to land.
    */
   #onPaperDown = (event: PointerEvent): void => {
-    if (this.#rail.holding()) {
+    if (this.#rail.holding() || this.#noteDrag.holding()) {
       this.#gestures.refuse(event.pointerId);
       return;
     }
@@ -1138,7 +1175,7 @@ class EsbozoEditorElement extends HTMLElement {
 
   /**
    * The Scene-wide default roughness, which new Elements take. It sits in the
-   * status bar rather than in the Style menu, because the menu is only there
+   * status bar rather than in the Style note, because the note is only there
    * with a selection and this default is set with nothing selected. One click
    * is one autosaved edit, like every other Scene change.
    */
